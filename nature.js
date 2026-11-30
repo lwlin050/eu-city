@@ -165,7 +165,7 @@ function NATtick(t){const dt=Math.min(.1,Math.max(0,t-(NAT.lt||t)));NAT.lt=t;con
  if(typeof PFS!=='undefined'){if(PFS.wmode!=='manual'){const k=NAT.kindOf(typeof fc!=='undefined'&&fc?fc:'v'),kk=(typeof fc!=='undefined'&&fc)?k:NAT.majority();PFS.weather=kk==='fog'?'cloud':kk}
   Object.keys(NAT.CITY).forEach((id,ci)=>{const W=NAT.W[id]||(NAT.W[id]={sun:1,cloud:0,rain:0,snow:0,fog:0}),tg=NAT.kindOf(id);for(const k in W)W[k]+=((k===tg?1:0)-W[k])*Math.min(1,dt*.7);
    let pt=PFS.parts[id];if(!pt&&typeof PFparticles==='function'&&typeof isl!=='undefined'){const g=isl[CT.findIndex(c=>c.id===id)];if(g){PFparticles(id,g);pt=PFS.parts[id]}}
-   if(pt){pt.rm.opacity=W.rain*.75;pt.sm.opacity=W.snow*.95;pt.step(t,dt,W)}});
+   if(pt){pt.rm.opacity=W.rain*.75;pt.sm.opacity=W.snow*.95;pt.rm.visible=pt.rm.opacity>.005;pt.sm.visible=pt.sm.opacity>.005;/* 雨雪停了就不繪製 */pt.step(t,dt,W)}});
   if(typeof sc!=='undefined'&&sc.fog){if(!NAT.fogBase)NAT.fogBase=[sc.fog.near,sc.fog.far];const f=(typeof fc!=='undefined'&&fc&&NAT.W[fc])?NAT.W[fc].fog:0,d=typeof ds!=='undefined'?ds:20;sc.fog.near=NAT.fogBase[0]+(d*.35-NAT.fogBase[0])*f;sc.fog.far=NAT.fogBase[1]+(d*2.6+6-NAT.fogBase[1])*f}}
  // 霓虹與看板：營業中且天色暗時亮；打烊後熄燈
  const dark=Math.max(0,Math.min(1,(n-.1)/.6));NAT.neon.forEach(o=>{const on=NAT.isOpen(o.p,h)?dark:0;o.on=on;o.mats.forEach(m=>m.emissiveIntensity=on*1.05);o.neon.forEach((m,j)=>{m.opacity=on*(.75+.25*Math.sin(t*2.3+o.i+j))})});
@@ -254,7 +254,7 @@ function NATpanel(show){let el=document.getElementById('natp');if(show===false){
 
 // ---------- 8. 啟動 ----------
 function NATinit(){NAT.fetchWx().then(()=>{if(typeof PFS!=='undefined'&&PFS.wmode!=='manual')NAT.lt=NAT.lt||0});setInterval(()=>NAT.fetchWx(),30*60e3);
- const s=document.getElementById('sub-set');if(s&&!document.getElementById('natbtn')){const b=document.createElement('button');b.className='sb';b.id='natbtn';b.textContent='🔍 自然現象檢查';b.onclick=()=>{NATpanel(true);if(typeof subm==='function')subm()};s.appendChild(b)}
+ const s=document.getElementById('sub-set');if(s&&!document.getElementById('natbtn')){const b=document.createElement('button');b.className='sb';b.id='natbtn';b.textContent='🔍 自然現象檢查';b.onclick=()=>{NATpanel(true);if(typeof subm==='function')subm()};const pa=document.getElementById('m-pause');if(pa&&pa.parentNode===s)s.insertBefore(b,pa);else s.appendChild(b)}
  if(S2Q().get('natcheck')==='1')setTimeout(()=>NATpanel(true),2500)}
 (()=>{const D=window.I18N&&I18N.dict;if(!D)return;Object.assign(D.en||{},{'📡 當地預報':'📡 Local forecast','🔍 自然現象檢查':'🔍 Nature check'});Object.assign(D.ja||{},{'📡 當地預報':'📡 現地予報','🔍 自然現象檢查':'🔍 自然現象チェック'})})();
 window.addEventListener('load',()=>setTimeout(NATinit,50));

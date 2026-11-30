@@ -34,7 +34,7 @@ const pfSm=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2
 function PFnightOf(h){return h>=12?pfSm(17.8,20.2,h):1-pfSm(6,7,h)}
 function PFlight(){if(typeof hl==='undefined')return;PFS.lb.hl=hl.intensity;PFS.lb.dl=dl.intensity}
 function PFparticles(id,g){const B=7,H=6,NR=800,rg=new THREE.BufferGeometry(),ra=new Float32Array(NR*6),rs=[];for(let i=0;i<NR;i++)rs.push({x:(Math.random()*2-1)*B,y:Math.random()*H,z:(Math.random()*2-1)*B,v:5+Math.random()*3});rg.setAttribute('position',new THREE.BufferAttribute(ra,3));
- const rm=new THREE.LineBasicMaterial({color:0x7fa6d8,transparent:true,opacity:0}),rl=new THREE.LineSegments(rg,rm);rl.frustumCulled=false;rl.raycast=()=>{};g.add(rl);
+ const rm=new THREE.LineBasicMaterial({color:0x7fa6d8,transparent:true,opacity:0,depthWrite:false/* 不寫深度：水彩濾鏡依深度畫墨線，寫入深度的雨絲在雨停（透明度 0）後仍會被描成黑線 */}),rl=new THREE.LineSegments(rg,rm);rl.frustumCulled=false;rl.raycast=()=>{};g.add(rl);
  const NS=700,sg=new THREE.BufferGeometry(),sa=new Float32Array(NS*3),ss=[];for(let i=0;i<NS;i++)ss.push({x:(Math.random()*2-1)*B,y:Math.random()*H,z:(Math.random()*2-1)*B,v:.4+Math.random()*.4,ph:Math.random()*6});sg.setAttribute('position',new THREE.BufferAttribute(sa,3));
  const fl=document.createElement('canvas');fl.width=fl.height=32;{const x=fl.getContext('2d'),gr=x.createRadialGradient(16,16,0,16,16,16);gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(.5,'rgba(255,255,255,.85)');gr.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=gr;x.fillRect(0,0,32,32)}
  const sm=new THREE.PointsMaterial({color:0xffffff,size:.06,map:new THREE.CanvasTexture(fl),alphaTest:.05,transparent:true,opacity:0,depthWrite:false}),sp=new THREE.Points(sg,sm);sp.frustumCulled=false;sp.raycast=()=>{};g.add(sp);
@@ -56,8 +56,8 @@ function PFui(){const s=document.getElementById('sub-set'),tb=document.getElemen
  // 早晚與季節自動依使用者時鐘：不提供日夜切換、隱藏時間滑桿，只顯示目前季節與時間
  tb.parentNode.insertBefore(wx,tb);wx.querySelector('[data-v="'+(PFS.wmode==='auto'?'auto':PFS.weather)+'"]').classList.add('on');tb.style.display='none';
  const info=document.createElement('div');info.className='thsel';info.id='pfclock';info.innerHTML='<span>季節／時間</span><b></b>';tb.parentNode.insertBefore(info,tb);
- const upd=()=>{const d=new Date(),L=window.I18N&&I18N.lang,hm=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'),EN={spring:'Spring',summer:'Summer',autumn:'Autumn',winter:'Winter'},JA={spring:'春',summer:'夏',autumn:'秋',winter:'冬'};
-  info.querySelector('span').textContent=L==='en'?'Season / time':L==='ja'?'季節／時刻':'季節／時間';info.querySelector('b').textContent=L==='en'?EN[SEASON]+' · '+hm+' (auto, device time)':L==='ja'?JA[SEASON]+'・'+hm+'（端末の時刻で自動）':SEAS.n+'季・'+hm+'（依裝置時間自動）'};upd();setInterval(upd,30000);
+ const upd=()=>{const d=new Date(),L=window.I18N&&I18N.lang,NL=typeof NAT!=='undefined'&&NAT.localMode&&NAT.localMode()?NAT.local():null/* 五城同屬中歐時區：顯示當地時間（與畫面日夜一致） */,zn=NL?(NL.off===2?'CEST':'CET'):'',hh=NL?NL.h:d.getHours()+d.getMinutes()/60,hm=String(Math.floor(hh)).padStart(2,'0')+':'+String(Math.floor((hh%1)*60+1e-6)).padStart(2,'0'),EN={spring:'Spring',summer:'Summer',autumn:'Autumn',winter:'Winter'},JA={spring:'春',summer:'夏',autumn:'秋',winter:'冬'};
+  info.querySelector('span').textContent=L==='en'?'Season / time':L==='ja'?'季節／時刻':'季節／時間';info.querySelector('b').textContent=NL?(L==='en'?EN[SEASON]+' · '+hm+' (local time, '+zn+')':L==='ja'?JA[SEASON]+'・'+hm+'（現地時間 '+zn+'）':SEAS.n+'季・'+hm+'（當地時間 '+zn+'）'):(L==='en'?EN[SEASON]+' · '+hm+' (auto, device time)':L==='ja'?JA[SEASON]+'・'+hm+'（端末の時刻で自動）':SEAS.n+'季・'+hm+'（依裝置時間自動）')};upd();setTimeout(upd,800);setInterval(upd,30000);
  }
 
 // 【5. 互動：滑鼠提示與點擊（平台提供的 interactives）】
@@ -77,4 +77,4 @@ function PFtick(t){const dt=Math.min(.1,Math.max(0,t-PFS.last));PFS.last=t;const
  for(const id in PFHOST){const P=PFHOST[id],pt=PFS.parts[id];try{if(Math.abs(n-P._n)>.004||P._n===undefined){P._n=n;P.setNight(n*.85)/* 維也納平台夜色減淡，與其他城市一致 */}
   const PW=(typeof NAT!=='undefined'&&NAT.W[id])||PFW;/* 平台城市用自己城市的天氣 */const wk=[PW.sun+(PW.fog||0),PW.cloud,PW.rain,PW.snow,PFS.cover].map(v=>v.toFixed(2)).join();if(wk!==P._w){P._w=wk;P.setWeather({sun:PW.sun,cloud:PW.cloud+(PW.fog||0),rain:PW.rain,snow:PW.snow,snowCover:PFS.cover})}
   const umb2=typeof NAT!=='undefined'&&NAT.W[id]?NAT.W[id].rain>.5:umb;if(P._u!==umb2){P._u=umb2;P.persons.forEach(z=>z.setUmbrella(umb2))}if(false){P._u=umb;P.persons.forEach(z=>z.setUmbrella(umb))}P.update(t,dt);P.carriages.forEach(c=>c.update(t,1))}catch(e){console.error('[platform]',id,e);delete PFHOST[id]}
-  if(pt&&typeof NATtick!=='function'){pt.rm.opacity=PFW.rain*.75;pt.sm.opacity=PFW.snow*.95;pt.step(t,dt)}}}/* 有 nature.js 時，各城雨雪由 NATtick 依當地天氣處理 */
+  if(pt&&typeof NATtick!=='function'){pt.rm.opacity=PFW.rain*.75;pt.sm.opacity=PFW.snow*.95;pt.rm.visible=pt.rm.opacity>.005;pt.sm.visible=pt.sm.opacity>.005;pt.step(t,dt)}}}/* 有 nature.js 時，各城雨雪由 NATtick 依當地天氣處理 */
