@@ -1,3 +1,8 @@
+// 依使用者裝置的當地時間決定季節與早晚（不需使用者手動設定）。測試用：網址加 ?season=winter&hour=21
+const S2Q=()=>{try{return new URLSearchParams(location.search)}catch(e){return{get:()=>null}}};
+const SEASON=(()=>{const q=S2Q(),m=new Date().getMonth()+1,f=q.get('season');if(['spring','summer','autumn','winter'].includes(f))return f;return m>=3&&m<=5?'spring':m<=8&&m>=6?'summer':m>=9&&m<=11?'autumn':'winter'})();
+const SEAS={spring:{n:'春',trees:[0x7cc25a,0x8fd06a,0xf2a6c0,0x6ab450,0xfbe0ea]},summer:{n:'夏',trees:[0x3f8a42,0x4f9a4a,0x5aa850,0x2f7a3a]},autumn:{n:'秋',trees:[0xe08a2a,0xd9a030,0xc8602a,0xe8b040,0x9aa840]},winter:{n:'冬',trees:[0xe4ecee,0xc8d8da,0x9ab0b0,0xf0f4f4]}}[SEASON];
+function clockHour(){const q=S2Q();if(q.get('hour')!==null)return Math.max(6,Math.min(24,+q.get('hour')));const d=new Date(),h=d.getHours()+d.getMinutes()/60;return h<5?24:h<6?6:h}// 半夜 0–5 點畫成深夜（24）
 const TY={w:['廁所',0x4aa3d9,'#9ad3f0'],s:['景點',0xe8734a,'#f6b393'],r:['餐廳',0xf2b632,'#f8d77c'],m:['博物館',0x5b8fd9,'#a9c6f0'],x:['交通',0x3fb5a8,'#8fddd3']};
 const CT=[
 {id:'p',n:'布拉格',en:'Prague',cc:'🇨🇿 捷克',x:-14,z:-24,col:0xa8503a,d:'百塔之城，舊城、城堡區與伏爾塔瓦河沿岸步行即可串連；貨幣為捷克克朗（CZK）。'},
@@ -51,7 +56,8 @@ Kolkovna Olympia|🍖|約 11:00–24:00|烤豬肘、牛肉燉菜、Pilsner|約 3
 Eska|🍞|約 8:00–23:00|酸種麵包、現代捷克菜|約 400–700 CZK|Karlín 區的人氣餐廳與麵包店。|約 4.5
 Hergetova Cihelna|🌉|約 11:00–24:00|牛排、義式料理|約 500–900 CZK|河畔露台，可看查理大橋。|約 4.4
 U Medvídků|🐻|約 11:30–23:00|烤鴨、豬肘、自釀啤酒|約 300–500 CZK|1466 年起的老啤酒屋。|約 4.3
-Bake Shop Praha|🥖|約 7:00–19:00|麵包、可頌、三明治|約 100–200 CZK|烘焙店，適合帶路上吃。|約 4.5`);
+Bake Shop Praha|🥖|約 7:00–19:00|麵包、可頌、三明治|約 100–200 CZK|烘焙店，適合帶路上吃。|約 4.5
+Pork's Mostecká|🍖|約 11:00–23:00|蜂蜜啤酒烤豬肋排、烤豬肘、捷克生啤|約 400–700 CZK|查理大橋小城橋塔旁的烤肉餐廳，招牌是整副烤豬肋排。|約 4.6`);
 add('p','x',`布拉格地鐵|🚇|A 綠、B 黃、C 紅三線，約 5:00–24:00，尖峰 2–5 分一班|90 分鐘約 40 CZK；24 小時約 120 CZK；72 小時約 330 CZK|上車前先打票，與電車、公車通用|三條線在市中心交會，最適合跨區移動。
 布拉格電車與公車|🚋|電車 22 號經城堡區；夜間電車約 91–99 號|同一張票|電車路網密集，夜間不收班|電車 22 號是前往城堡的經典路線。
 布拉格火車與機場|🚆|Praha hl.n. 主站；往 Karlštejn、Kutná Hora 約 40–70 分鐘|約 100–150 CZK（單程，依班次）|機場：119 公車接 A 線，約 40 分鐘|近郊一日遊建議從主站出發。`);
@@ -134,9 +140,13 @@ v:[[-5,-2.8],[0,0],[-1.4,-.4],[1.5,-1.7],[.3,.1],[-.9,.5],[-.8,-.2],[-.1,-.9],[2
 b:[[.8,1],[-.6,.45],[3.1,2.3],[1.8,1],[1.4,-1],[1.3,-1.8],[1.9,.9],[2.9,1.9],[.8,.2],[0,0],[-.7,-.5],[-.7,.55],[-.9,-1.8],[.3,.7],[1.2,-.2],[.1,2.6],[3,1.5],[3.2,2.2],[.6,0],[1.7,.1],[1.2,.3],[1.4,.1],[1.3,.2],[1.7,.35],[1,.15],[.8,.3],[1.7,.7],[.9,-.05],[.35,-.3],[2.3,-.4]],
 k:[[-.9,-.45],[-.3,-.5],[0,.25],[0,0],[1,0],[-.5,-.7],[-.1,.7],[-1,.6],[.2,-.2],[.05,-.1],[.2,.6],[-.6,-.4],[0,.3],[0,0],[-2.5,2.3],[0,.1],[0,-.05],[-1.8,.9],[.1,-.8],[-.9,-1.5],[.4,1.6]]};
 XY.c=[];
-const RV={p:[[.5,-4],[.2,-2.5],[-.4,-1],[-.5,0],[-.1,1.2],[1.2,2],[2.5,2.3]],v:[[-4,2.5],[-2,1.5],[-.5,1.1],[1,.9],[2.5,.4],[4,.8]],b:[[.3,4],[.1,2],[0,.5],[0,-.5],[-.4,-2.5],[-.8,-4]],k:[[-4,-1.2],[-2,-1],[0,-1.1],[2,-1.4],[4,-1.8]]};
+const RV={p:[[-.35,-3.4],[-.5,-2.4],[-.62,-1.4],[-.72,-.7],[-.68,-.1],[-.55,.4],[-.25,.68],[.3,.82],[.9,.85],[1.45,.95],[2.1,1.0],[2.8,1.55],[3.4,2.4]],/* 布拉格：伏爾塔瓦河真實走向（南→北，經查理大橋後在舊城北側向東轉） */v:[[-4,2.5],[-2,1.5],[-.5,1.1],[1,.9],[2.5,.4],[4,.8]],b:[[.3,4],[.1,2],[0,.5],[0,-.5],[-.4,-2.5],[-.8,-4]],k:[[-4,-1.2],[-2,-1],[0,-1.1],[2,-1.4],[4,-1.8]]};
 RV.c=[[-4.2,-2.6],[-2.8,-1.7],[-1.7,-1],[-1.15,.1],[-1.25,1.2],[-.3,1.95],[1.1,1.9],[1.9,.9],[1.75,-.5],[2,-1.9],[3.3,-2.8],[4.5,-3.1]];
-const prj=(e,n)=>{const x=e*1.3,z=-n*1.3,L=Math.hypot(x,z);if(L<1e-6)return[0,0];const L2=6.2*Math.tanh(L/5.4);return[x/L*L2,z/L*L2]};
+const PRJK={p:.6,v:.62,b:.95,k:1.05,c:2.6};/* 各城真實距離（公里）→ 島上距離：市中心放大、外圍壓縮 */
+const prj=(e,n,id)=>{if(PRJK[id]){const L=Math.hypot(e,n);if(L<1e-6)return[0,0];const L2=5.6*Math.tanh(PRJK[id]*L);return[e/L*L2,-n/L*L2]}// 布拉格：依真實距離（公里）投影，市中心放大、外圍壓縮
+ const x=e*1.3,z=-n*1.3,L=Math.hypot(x,z);if(L<1e-6)return[0,0];const L2=6.2*Math.tanh(L/5.4);return[x/L*L2,z/L*L2]};
+// 布拉格點位依真實地理位置（相對舊城廣場；東為 +、北為 +，單位約公里）
+const GEO={p:{'布拉格城堡':[-1.49,.38],'查理大橋':[-.71,-.11],'舊城廣場與天文鐘':[0,0],'布拉格猶太博物館':[-.24,.28],'國家博物館':[.69,-.94],'Lokál Dlouhááá':[.32,.32],'Café Savoy':[-1.09,-.78],'維謝赫拉德':[-.24,-2.56],'瓦茨拉夫廣場':[.48,-.68],'黃金巷':[-1.26,.51],'聖尼古拉教堂':[-1.28,.06],'列儂牆':[-1.04,-.14],'跳舞的房子':[-.52,-1.33],'佩特任瞭望塔':[-1.87,-.44],'斯特拉霍夫圖書館':[-2.29,-.14],'火藥塔':[.46,-.06],'市民會館':[.49,-.01],'Café Louvre':[-.2,-.61],'Café Imperial':[.74,.27],'Pivovarský dům':[0,-1.37],'U Fleků':[-.26,-.99],'Kolkovna Olympia':[-1.06,-.74],'Čestr':[.74,-.88],'Eska':[2.27,.57],'Hergetova Cihelna':[-.84,.01],'U Medvídků':[-.13,-.44],'Pork\'s Mostecká':[-.93,-.04],'Bake Shop Praha':[.12,.26],'布拉格地鐵':[.15,-.41],'布拉格電車與公車':[.62,.17],'布拉格火車與機場':[.98,-.5],"Pork's Mostecká":[-1.08,-.12],'Havelské tržiště（哈維爾市場）':[-.02,-.28],'Pražská tržnice（Holešovice 市場）':[1.87,1.33],'布拉格國立歌劇院':[.84,-.68]}};
 
 add('b','r',`Rákóczi 市場（Rákóczi tér 市集）|🍷|週一 6:00–16:00；週二至五 6:00–18:00；週六 6:00–13:00；週日休|牆上與木桶的現倒葡萄酒（folyóbor）、生鮮、香腸、起司、麵包|酒價現場標示，我沒查到確切價格|Rákóczi tér 7–9，在地人買菜的市場，入口左側有現倒酒的酒攤；地鐵 M4 Rákóczi tér 站旁。|
 `);
@@ -150,21 +160,21 @@ const ROAD={p:[[[-1.4,.8],[-.8,.1],[-.5,0],[0,0],[.3,-.3],[.7,-1]],[[-.6,-.8],[.
 v:[[[-1,1.1],[-1.5,.7],[-1.6,-.2],[-1.4,-.6],[-.5,-.95],[.3,-.85],[.9,-.4],[1.1,.5],[1,.9]],[[-.9,-.3],[-2.5,-.9],[-4,-1.6]],[[.4,.9],[1.4,1.1],[2.5,1.5]]],
 b:[[[.3,-1.6],[1.2,-1],[1.9,-.3],[1.9,.5],[1.2,1.6],[.15,2.3]],[[.8,.3],[1.8,1],[2.9,1.9]],[[.6,-.6],[.6,.1],[.65,.8]]],
 k:[[[-.6,-.5],[-.3,-.1],[.2,.5]],[[-.8,-.8],[0,-.9],[1,-.9]],[[0,.2],[.3,.6],[.5,1]]]};
-const PARK={p:[[-1.8,-.5,.8],[.1,-3.3,.5],[0,1.6,.7]],v:[[3,1,1.3],[1,-.7,.3],[-5,-2.8,1.1],[1.5,-1.9,.4],[-1,8,1.5]],b:[[.1,2.6,.5],[3,2.1,.8],[-.9,-1.8,.5],[-.65,0,.4]],k:[[-1,.6,.4],[-.9,-.45,.35],[-2.5,2.3,1],[.1,-1.9,.5]]};
+const PARK={p:[[-1.75,-.4,.55],[-.24,-2.56,.4],[-.45,1.3,.5]],v:[[3,1,1.3],[1,-.7,.3],[-5,-2.8,1.1],[1.5,-1.9,.4],[-1,8,1.5]],b:[[.1,2.6,.5],[3,2.1,.8],[-.9,-1.8,.5],[-.65,0,.4]],k:[[-1,.6,.4],[-.9,-.45,.35],[-2.5,2.3,1],[.1,-1.9,.5]]};
 PARK.c=[[-3,.3,.9],[2.4,-1.9,.6],[.2,2.7,.5]];
-const LBL={p:[[.1,-2.5,'伏爾塔瓦河'],[-1.8,-.5,'佩特任山'],[.1,-3.3,'維謝赫拉德'],[.3,.3,'舊城'],[-1.4,1.1,'城堡區']],
+const LBL={p:[[-.6,-1.9,'伏爾塔瓦河'],[-1.85,-.75,'佩特任山'],[-.24,-2.95,'維謝赫拉德'],[.15,.12,'舊城'],[-1.5,.7,'城堡區'],[-1.15,-.35,'小城'],[.35,-1.15,'新城'],[-.45,1.35,'萊特納公園']],
 v:[[-.4,1.4,'多瑙運河'],[0,.3,'內城'],[1.1,-.2,'環城大道'],[3,1,'普拉特'],[-5,-2.8,'美泉宮']],
 b:[[-.5,-2.3,'多瑙河'],[.1,2.6,'瑪格麗特島'],[1.9,.2,'大環路'],[3,2.1,'市民公園'],[-.9,-1.8,'蓋勒特山'],[-.65,.2,'布達城堡區']],
 k:[[1.5,-1.4,'多瑙河'],[0,.3,'舊城'],[-.9,-.45,'城堡'],[-2.5,2.3,'Kamzík 山']]};
 LBL.c=[[.3,2,'伏爾塔瓦河'],[0,-.1,'舊城'],[-1.9,.9,'城堡'],[-3,.3,'城堡花園']];
-function cityMap(id){const S=1024,R=6.7,cv=document.createElement('canvas');cv.width=cv.height=S;const x=cv.getContext('2d'),T=(e,n)=>{const q=prj(e,n);return[(q[0]/R*.5+.5)*S,(q[1]/R*.5+.5)*S]},u=S/(2*R);
+function cityMap(id){const S=1024,R=6.7,cv=document.createElement('canvas');cv.width=cv.height=S;const x=cv.getContext('2d'),T=(e,n)=>{const q=prj(e,n,id);return[(q[0]/R*.5+.5)*S,(q[1]/R*.5+.5)*S]},u=S/(2*R);
  x.beginPath();x.arc(S/2,S/2,S/2,0,6.283);x.clip();x.fillStyle=PC[id].bg;x.fillRect(0,0,S,S);
- x.strokeStyle='rgba(255,255,255,.05)';x.lineWidth=1;for(let i=0;i<=16;i++){x.beginPath();x.moveTo(i*S/16,0);x.lineTo(i*S/16,S);x.moveTo(0,i*S/16);x.lineTo(S,i*S/16);x.stroke()}
+ x.strokeStyle='rgba(255,255,255,.05)';x.lineWidth=1;if(typeof S2RD3==='undefined'||!S2RD3)for(let i=0;i<=16;i++){x.beginPath();x.moveTo(i*S/16,0);x.lineTo(i*S/16,S);x.moveTo(0,i*S/16);x.lineTo(S,i*S/16);x.stroke()}
  PARK[id].forEach(p=>{const c=T(p[0],p[1]);x.fillStyle='rgba(80,150,95,.7)';x.beginPath();x.arc(c[0],c[1],p[2]*1.45*u,0,6.283);x.fill()});
  const line=(pts,w,col)=>{const cu=new THREE.CatmullRomCurve3(pts.map(q=>{const c=T(q[0],q[1]);return new THREE.Vector3(c[0],c[1],0)}));x.strokeStyle=col;x.lineWidth=w;x.lineCap='round';x.lineJoin='round';x.beginPath();cu.getPoints(80).forEach((p,i)=>i?x.lineTo(p.x,p.y):x.moveTo(p.x,p.y));x.stroke()};
  
  const lineS=(pts,w,col)=>{x.strokeStyle=col;x.lineWidth=w;x.lineCap='round';x.lineJoin='round';x.beginPath();pts.forEach((p,i)=>{const cx=(p.x/R*.5+.5)*S,cy=(p.z/R*.5+.5)*S;i?x.lineTo(cx,cy):x.moveTo(cx,cy)});x.stroke()};lineS(RVP[id],44,'#3b8fc4');lineS(RVP[id],30,'#6cc0ee');
- {const L=LAY[id],P2=q=>[(q[0]/R*.5+.5)*S,(q[1]/R*.5+.5)*S],seg=(w,col)=>{x.lineCap='round';x.strokeStyle=col;x.lineWidth=w;L.E.forEach(e=>{const a=P2(L.pp[e[0]]),b=P2(L.pp[e[1]]);x.beginPath();x.moveTo(a[0],a[1]);x.lineTo(b[0],b[1]);x.stroke()})};
+ if(typeof S2RD3==='undefined'||!S2RD3){const L=LAY[id],P2=q=>[(q[0]/R*.5+.5)*S,(q[1]/R*.5+.5)*S],seg=(w,col)=>{x.lineCap='round';x.strokeStyle=col;x.lineWidth=w;L.E.forEach(e=>{const a=P2(L.pp[e[0]]),b=P2(L.pp[e[1]]);x.beginPath();x.moveTo(a[0],a[1]);x.lineTo(b[0],b[1]);x.stroke()})};
   seg(44,PC[id].re);seg(36,PC[id].rd);
   L.pp.forEach(q=>{const c=P2(q);x.fillStyle=PC[id].rd;x.strokeStyle=PC[id].re;x.lineWidth=5;x.beginPath();x.arc(c[0],c[1],28,0,6.283);x.fill();x.stroke()})}
  {const NM={p:'伏爾塔瓦河 Vltava',v:'多瑙河 Donau',b:'多瑙河 Duna',k:'多瑙河 Dunaj',c:'伏爾塔瓦河 Vltava'}[id],pts=RVP[id];x.save();x.font='bold 30px sans-serif';x.textAlign='center';x.textBaseline='middle';x.lineWidth=6;[].forEach(f=>{const i=Math.floor(f*(pts.length-1)),a=pts[Math.max(0,i-3)],b=pts[Math.min(pts.length-1,i+3)],c=pts[i],cx=(c.x/R*.5+.5)*S,cy=(c.z/R*.5+.5)*S;let ang=Math.atan2(b.z-a.z,b.x-a.x);if(ang>Math.PI/2||ang<-Math.PI/2)ang+=Math.PI;x.save();x.translate(cx,cy);x.rotate(ang);x.strokeStyle='#14385a';x.strokeText(NM,0,0);x.fillStyle='#e6f6ff';x.fillText(NM,0,0);x.restore()});x.restore()}
@@ -254,15 +264,66 @@ k:'布拉提斯拉瓦：公共廁所不多，近年關閉過數座，常見做�
 WCG.c='CK 小鎮：官方資訊列出市中心的公廁在 Horní 街與城堡第一、第四庭院，另有巴士總站、Špičák 站與 P1–P3 停車場；停車場公廁僅 5–10 月開放，巴士總站大樓內的廁所全年約 5:30–22:30。收費與價格我沒查到，請以現場告示為準。';
 const EVT={p:{x:-19.5,z:-10,ico:'🎭',n:'街頭藝人廣場',m:'斯梅塔納〈伏爾塔瓦〉主題（簡化合成版）',d:'布拉格市區旁的街頭藝人廣場：提線木偶、小提琴、雜耍、魔術與手風琴同時開演，中間有噴泉，觀眾圍成圈鼓掌。'},v:{x:6,z:10.5,ico:'🎻',n:'戶外音樂會',m:'貝多芬〈歡樂頌〉（簡化合成版）',d:'維也納的露天音樂會：舞台上有指揮與小提琴手，前方的舞池有華爾滋舞者，兩側坐滿觀眾，後方還有站著欣賞的人群，夜晚點起串燈。'},k:{x:14.5,z:-13.5,ico:'🎪',n:'馬戲團表演',m:'原創馬戲團波卡舞曲（合成）',d:'布拉提斯拉瓦的馬戲大帳篷：空中飛人在兩個鞦韆之間飛躍，大象踩著圓凳、獅子鑽過火圈，還有小丑、大力士與雜耍，觀眾圍成一圈。'},b:{x:40,z:0,ico:'🍷',n:'品酒嘉年華',m:'原創匈牙利恰爾達什風格曲（合成）',d:'布達佩斯的品酒嘉年華：長桌上擺滿葡萄酒與餐點，木桶當桌，大家舉杯聊天，旁邊的烤肉架冒著煙，酒攤有人倒酒，角落有兩位樂手伴奏。'}};
 EVT.c={x:-34,z:-22,ico:'🌹',n:'五瓣玫瑰節',m:'原創波希米亞圓舞曲（合成）',d:'CK 小鎮的五瓣玫瑰節：真實活動每年 6 月中旬舉行三天，重現羅森貝格家族的文藝復興時代（2026 年為 6/19–21，2027 年為 6/18–20）。場景中間是真人大棋盤，後方是紅白條紋屋頂的手工藝與美食市集，兩側有小提琴、手風琴、雜耍與魔術，觀眾圍成半圈。'};
-const RVP={};CT.forEach(c=>{const ps=RV[c.id].map(q=>{const w=prj(q[0],q[1]);return new THREE.Vector3(w[0],0,w[1])}),ext=(a,b)=>{const d=a.clone().sub(b);d.y=0;d.normalize();const B=d.x*a.x+d.z*a.z,C=a.x*a.x+a.z*a.z-6.75*6.75,t=-B+Math.sqrt(Math.max(0,B*B-C));return a.clone().add(d.multiplyScalar(Math.max(t,0)))};ps.unshift(ext(ps[0],ps[1]));ps.push(ext(ps[ps.length-1],ps[ps.length-2]));RVP[c.id]=new THREE.CatmullRomCurve3(ps).getPoints(90)});
+// ===== 維也納、布達佩斯、布拉提斯拉瓦、CK 小鎮：依真實地理位置（東 +、北 +，單位約公里）=====
+// 維也納：以聖史蒂芬大教堂為原點；河流畫多瑙河主流（帝國大橋所在）
+GEO.v={'聖史蒂芬大教堂':[0,0],'霍夫堡皇宮':[-.55,-.3],'國家歌劇院':[-.2,-.62],'藝術史博物館 KHM':[-.95,-.58],'卡爾教堂':[.12,-1.25],'美景宮 Belvedere':[1.35,-1.8],'美泉宮':[-4.6,-2.4],'普拉特與大摩天輪':[2.25,1.3],'百水公寓':[1.8,-.12],'市立公園':[.9,-.5],'市政廳廣場':[-1.15,.18],'卡倫山':[-3.4,6.4],'嘉布遣會地下墓室':[-.18,-.32],'納旭市場':[-.55,-1.05],
+ 'Figlmüller Wollzeile':[.28,.06],'Café Central':[-.48,.22],'Plachutta Wollzeile':[.5,-.02],'Zum Schwarzen Kameel':[-.28,.14],'Café Sacher':[-.24,-.52],'Café Demel':[-.4,.02],'Café Landtmann':[-1.05,.42],'Café Sperl':[-.68,-1.12],'Neni am Naschmarkt':[-.42,-.95],'Meinl am Graben':[-.2,.06],'Trzesniewski':[-.12,-.1],'Würstelstand Bitzinger':[-.32,-.45],
+ '維也納市區交通':[.0,-1.0],'維也納地鐵':[.05,.1],'維也納電車與公車':[-.75,.62],'維也納火車與機場':[.6,-2.6],'市政廳廣場公廁':[-1.1,.02],'卡爾廣場公廁（新建）':[-.05,-1.12]};
+RV.v=[[-4.2,7],[-2.6,5.6],[-1,4.3],[.6,3.3],[2,2.5],[3.3,1.7],[4.6,.7],[5.8,-.5],[7,-1.8]];
+PARK.v=[[3.1,1.6,.9],[.9,-.5,.35],[-4.6,-2.6,.8],[1.35,-1.75,.4],[-3.4,6.1,.8]];
+LBL.v=[[2.6,2.9,'多瑙河'],[.1,.25,'內城'],[3.2,1.1,'普拉特'],[-4.6,-2.9,'美泉宮'],[.6,-1.9,'維登'],[-1.3,-.1,'環城大道']];
+// 布達佩斯：以鏈橋佩斯端為原點；多瑙河由北往南
+GEO.b={'國會大廈':[.05,1.15],'漁夫堡':[-.75,.42],'塞切尼溫泉':[2.75,2.15],'恐怖之屋':[1.75,.85],'匈牙利國家博物館':[1.25,-.95],'大市集廳':[.82,-1.42],'Menza':[1.5,.38],'布達佩斯市區交通':[.32,-.08],'英雄廣場':[2.45,1.75],'聖伊什特萬大教堂':[.55,.3],'鏈橋':[-.15,0],'布達城堡':[-.62,-.38],'馬加什教堂':[-.82,.52],'蓋勒特山':[-.42,-1.35],'多瑙河畔的鞋':[.0,.85],'多哈尼街猶太會堂':[.95,-.38],'瑪格麗特島':[-.12,2.7],'維達杭亞迪城堡':[2.95,1.95],
+ 'Gundel':[2.6,1.95],'Café Gerbeaud':[.35,-.15],'New York Café':[1.48,-.22],'Mazel Tov':[1.12,.05],'Szimpla Kert':[1.05,-.15],'Karavan Street Food':[1.0,.02],'Bock Bisztró':[1.5,-.05],'Hungarikum Bistro':[.45,.78],'Café Kör':[.4,.38],'Nagyi Palacsintázója':[-.45,.78],
+ '布達佩斯地鐵':[.62,.02],'布達佩斯電車與公車':[.05,-.42],'布達佩斯火車與機場':[2.3,-.2],'Rákóczi 市場（Rákóczi tér 市集）':[1.9,-.9],'Instant-Fogas 綜合體':[1.2,.25],'Kőleves Kert':[1.05,.1],'Élesztőház':[1.75,-1.25],'Csendes Vintage Bar & Café（廢墟咖啡）':[.75,-.55],'匈牙利國家歌劇院':[.95,.45],
+ 'Blaha Lujza tér 公廁':[1.55,-.4],'Mátyás tér 公廁':[1.95,-.6],'Urania 旁公廁':[1.3,-.3],'Orczy Park 公廁':[2.6,-1.4],'Kálvária tér 遊樂場公廁':[2.2,-1.0],'János Pál pápa tér 公廁':[2.1,-.25],'Déri Miksa 街遊樂場公廁':[1.75,-.62],'流動廁所（Teleki tér 入口旁）':[2.05,-.7]};
+RV.b=[[.6,5],[.25,3.6],[-.1,2.6],[-.25,1.6],[-.22,.7],[-.15,0],[-.05,-.8],[.2,-1.6],[.5,-2.5],[.65,-3.6],[.6,-4.8]];
+PARK.b=[[-.12,2.7,.45],[2.8,2.0,.6],[-.42,-1.4,.45],[-.65,-.2,.3]];
+LBL.b=[[.15,-2.3,'多瑙河'],[-.12,3.05,'瑪格麗特島'],[1.7,.05,'大環路'],[2.8,2.4,'市民公園'],[-.6,-1.7,'蓋勒特山'],[-.9,.05,'布達城堡區'],[1.15,-.6,'猶太區']];
+// 布拉提斯拉瓦：以主廣場為原點；多瑙河在舊城南側由西往東
+GEO.k={'布拉提斯拉瓦城堡':[-.62,-.22],'聖馬丁大教堂':[-.35,-.18],'米歇爾門':[-.12,.15],'主廣場與舊市政廳':[0,0],'藍教堂':[.95,-.15],'UFO 瞭望塔':[-.32,-.92],'總統府':[.12,.58],'Slavín 紀念碑':[-1.3,.78],'斯洛伐克國家劇院':[.18,-.25],'Čumil 雕像':[.06,-.06],
+ 'Slovak Pub':[.22,.35],'Modrá Hviezda':[-.45,-.28],'Prašná Bašta':[.0,.22],'Café Mayer':[.08,.04],'Koliba Kamzík':[-1.8,3.4],'Bistro St. Germain':[.38,.25],'Zylinder':[.1,-.18],'Meštiansky Pivovar':[-.02,.38],
+ '布市電車':[.4,.02],'布市公車與機場':[1.3,.4],'布市火車':[.0,1.35],'Stará tržnica（舊市場廳）':[.25,.06],'Janko Kráľ 公園公廁（Aupark 旁）':[.3,-1.3],'Eurovea 購物中心廁所':[1.35,-.62]};
+RV.k=[[-3.4,-.15],[-2,-.35],[-1.1,-.5],[-.5,-.6],[0,-.62],[.7,-.68],[1.5,-.92],[2.3,-1.4],[3.1,-2.2],[3.8,-3]];
+PARK.k=[[.3,-1.35,.4],[-1.3,.78,.3],[-1.8,3.2,.8],[-.62,-.3,.25]];
+LBL.k=[[1.2,-1.2,'多瑙河'],[0,.1,'舊城'],[-.8,-.5,'城堡山'],[-.6,-1.4,'佩特爾扎爾卡'],[-1.8,3.0,'Kamzík 山']];
+// CK 小鎮：以斯沃諾斯蒂廣場為原點；伏爾塔瓦河以 S 形環繞內城
+GEO.c={'克魯姆洛夫城堡':[-.34,.5],'城堡博物館與城堡塔樓':[-.15,.4],'Museum Fotoateliér Seidel':[-.12,-.48],'木筏博物館與聖約斯特教堂':[.02,.34],'巴洛克城堡劇院':[-.58,.58],'城堡花園':[-.85,.78],'披風橋 Plášťový most':[-.45,.5],'斯沃諾斯蒂廣場':[0,0],'聖維特教堂':[.06,-.16],'理髮師橋 Lazebnický most':[-.1,.2],'Krčma v Šatlavské':[.06,.06],'Hospoda Na Louži':[-.1,-.06],'Hospoda 99':[.35,.55],'Kafé Forbína':[-.2,-.1],'克魯姆洛夫巴士與火車站':[.45,-.62],'CK 小鎮市區交通與停車':[.1,.88],'Egon Schiele Art Centrum':[-.24,-.2],'克魯姆洛夫區域博物館':[.15,-.22],
+ '巴士總站公廁':[.38,-.7],'霍尼街與城堡庭院公廁':[.15,-.32],'P1–P3 停車場公廁':[-.4,1.0],'Špičák 站公廁':[.52,-.5]};
+RV.c=[[-.75,-.6],[-.45,-.32],[-.32,-.02],[-.2,.18],[.02,.24],[.22,.18],[.36,-.02],[.38,-.28],[.55,-.45],[.85,-.38],[1.1,-.05],[1.3,.5],[1.5,1.1]];
+PARK.c=[[-.85,.8,.3],[.6,.9,.2],[-.5,-.8,.2]];
+LBL.c=[[.9,-.6,'伏爾塔瓦河'],[0,.05,'內城'],[-.4,.75,'城堡區'],[.4,.45,'拉特蘭']];
+Object.keys(GEO).forEach(id=>{XY[id]=P.filter(p=>p[0]===id).map(p=>{const q=GEO[id][p[2]];if(!q)console.warn('GEO 缺座標',id,p[2]);return q||[0,0]})});
+const RVP={};CT.forEach(c=>{const ps=RV[c.id].map(q=>{const w=prj(q[0],q[1],c.id);return new THREE.Vector3(w[0],0,w[1])}),ext=(a,b)=>{const d=a.clone().sub(b);d.y=0;d.normalize();const B=d.x*a.x+d.z*a.z,C=a.x*a.x+a.z*a.z-6.75*6.75,t=-B+Math.sqrt(Math.max(0,B*B-C));return a.clone().add(d.multiplyScalar(Math.max(t,0)))};ps.unshift(ext(ps[0],ps[1]));ps.push(ext(ps[ps.length-1],ps[ps.length-2]));RVP[c.id]=new THREE.CatmullRomCurve3(ps).getPoints(90)});
 const LAY={};
-CT.forEach(c=>{const pp=P.filter(p=>p[0]===c.id).map((_,j)=>prj(XY[c.id][j][0],XY[c.id][j][1])),N=pp.length;
- const ord=pp.map((q,j)=>[Math.hypot(q[0],q[1]),j]).sort((a,b)=>a[0]-b[0]);ord.forEach((o,rk)=>{const q=pp[o[1]],a=o[0]<1e-6?rk*2.4:Math.atan2(q[1],q[0]),R=5.5*Math.sqrt((rk+.5)/N);q[0]=Math.cos(a)*R;q[1]=Math.sin(a)*R});
- for(let it=0;it<260;it++){for(let a=0;a<N;a++)for(let b=a+1;b<N;b++){const dx=pp[b][0]-pp[a][0],dz=pp[b][1]-pp[a][1],d=Math.hypot(dx,dz)||.01;if(d<1.65){const f=(1.65-d)/2/d;pp[a][0]-=dx*f;pp[a][1]-=dz*f;pp[b][0]+=dx*f;pp[b][1]+=dz*f}}pp.forEach(q=>{let bd=9,bp=null;RVP[c.id].forEach(p=>{const d=Math.hypot(q[0]-p.x,q[1]-p.z);if(d<bd){bd=d;bp=p}});if(bd<.85){const f=(.85-bd)/(bd||.01);q[0]+=(q[0]-bp.x)*f;q[1]+=(q[1]-bp.z)*f}const L=Math.hypot(q[0],q[1]);if(L>5.5){q[0]*=5.5/L;q[1]*=5.5/L}})}
+CT.forEach(c=>{const pp=P.filter(p=>p[0]===c.id).map((_,j)=>prj(XY[c.id][j][0],XY[c.id][j][1],c.id)),N=pp.length,GP=!!GEO[c.id],SP=GP?1.45:1.65;// 布拉格保留真實相對位置：不做半徑重排，點位最小間距較小
+ if(!GP){const ord=pp.map((q,j)=>[Math.hypot(q[0],q[1]),j]).sort((a,b)=>a[0]-b[0]);ord.forEach((o,rk)=>{const q=pp[o[1]],a=o[0]<1e-6?rk*2.4:Math.atan2(q[1],q[0]),R=5.5*Math.sqrt((rk+.5)/N);q[0]=Math.cos(a)*R;q[1]=Math.sin(a)*R})}
+ for(let it=0;it<260;it++){for(let a=0;a<N;a++)for(let b=a+1;b<N;b++){const dx=pp[b][0]-pp[a][0],dz=pp[b][1]-pp[a][1],d=Math.hypot(dx,dz)||.01;if(d<SP){const f=(SP-d)/2/d;pp[a][0]-=dx*f;pp[a][1]-=dz*f;pp[b][0]+=dx*f;pp[b][1]+=dz*f}}pp.forEach(q=>{let bd=9,bp=null;RVP[c.id].forEach(p=>{const d=Math.hypot(q[0]-p.x,q[1]-p.z);if(d<bd){bd=d;bp=p}});if(bd<.85){const f=(.85-bd)/(bd||.01);q[0]+=(q[0]-bp.x)*f;q[1]+=(q[1]-bp.z)*f}{const L0=Math.hypot(q[0],q[1])||1,ox=q[0]+q[0]/L0*.75,oz=q[1]+q[1]/L0*.75;let d2=9,p2=null;RVP[c.id].forEach(p=>{const d=Math.hypot(ox-p.x,oz-p.z);if(d<d2){d2=d;p2=p}});if(d2<.78){const f=(.78-d2)/(d2||.01);q[0]+=(ox-p2.x)*f;q[1]+=(oz-p2.z)*f}}/* 景點模型實際位置在路口外推 .75 處：模型本身也要離河 ≥.78（河寬半徑 .27＋模型半徑 .4＋餘裕） */const L=Math.hypot(q[0],q[1]);if(L>5.5){q[0]*=5.5/L;q[1]*=5.5/L}})}
  const E=[],has=new Set(),ad=(a,b)=>{const k=a<b?a+'-'+b:b+'-'+a;if(!has.has(k)){has.add(k);E.push([a,b])}},dd=(a,b)=>Math.hypot(pp[a][0]-pp[b][0],pp[a][1]-pp[b][1]),inT=[0],rest=new Set(pp.map((_,i)=>i).slice(1));
  while(rest.size){let bd=1e9,ba=0,bb=0;inT.forEach(a=>rest.forEach(b=>{const d=dd(a,b);if(d<bd){bd=d;ba=a;bb=b}}));ad(ba,bb);inT.push(bb);rest.delete(bb)}
- {const cand=[];for(let a=0;a<N;a++)for(let b=a+1;b<N;b++){const k=a+'-'+b;if(!has.has(k))cand.push([dd(a,b),a,b])}cand.sort((x,y)=>x[0]-y[0]);let n=0;for(const c of cand){if(n>=3||c[0]>2.4)break;ad(c[1],c[2]);n++}}
- const adj=pp.map(()=>[]);E.forEach(e=>{adj[e[0]].push(e[1]);adj[e[1]].push(e[0])});LAY[c.id]={pp,E,adj}});
+ {const cand=[];for(let a=0;a<N;a++)for(let b=a+1;b<N;b++){const k=a+'-'+b;if(!has.has(k))cand.push([dd(a,b),a,b])}cand.sort((x,y)=>x[0]-y[0]);let n=0;for(const c of cand){if(n>=(GP?1:3)||c[0]>2.4)break;ad(c[1],c[2]);n++}/* 真實地圖排版的城市景點較密：只多加 1 條捷徑，留出建築空間 */}
+ const adj=pp.map(()=>[]);E.forEach(e=>{adj[e[0]].push(e[1]);adj[e[1]].push(e[0])});
+ // 景點模型的實際位置：從路口往外 .6–1.05，方向逐一試 16 個角度，選離所有道路、河流、其他景點都最遠的一處（避免模型蓋在路上或河上）
+ const sdg=(x,z,a,b)=>{const dx=b[0]-a[0],dz=b[1]-a[1],t=Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz||1)));return Math.hypot(x-a[0]-dx*t,z-a[1]-dz*t)},RP=RVP[c.id];
+ const eD=(x,z)=>E.reduce((m,e)=>Math.min(m,sdg(x,z,pp[e[0]],pp[e[1]])),9),rD=(x,z)=>{let m=9;for(let i=0;i<RP.length-1;i++)m=Math.min(m,sdg(x,z,[RP[i].x,RP[i].z],[RP[i+1].x,RP[i+1].z]));return m};
+ const po=pp.map(q=>{const l=Math.hypot(q[0],q[1])||1;return[q[0]+q[0]/l*.75,q[1]+q[1]/l*.75]});
+ for(let pass=0;pass<3;pass++)pp.forEach((q,j)=>{const ra=Math.atan2(q[1],q[0]);let best=null;for(let k=0;k<16;k++)for(const d of [.75,.9,1.05,1.2,1.35]){const a=ra+k/16*6.283,x=q[0]+Math.cos(a)*d,z=q[1]+Math.sin(a)*d;if(Math.hypot(x,z)>5.95)continue;let pm=9;po.forEach((o,i)=>{if(i!==j)pm=Math.min(pm,Math.hypot(o[0]-x,o[1]-z))});const sc=Math.min(eD(x,z)-.85,rD(x,z)-.78,pm-1.05)-Math.min(k,16-k)*.002-Math.abs(d-.75)*.03;if(!best||sc>best[0])best=[sc,x,z]}if(best){po[j][0]=best[1];po[j][1]=best[2]}});
+ LAY[c.id]={pp,E,adj,po}});
+// 真實地圖排版的城市：拿掉通往末端景點的短支線（只連一個景點的死巷），道路只留幹道網，景點坐落在街區裡（建築才是主角）
+CT.forEach(c=>{if(!GEO[c.id])return;const L=LAY[c.id];const deg=L.pp.map(()=>0);L.E.forEach(e=>{deg[e[0]]++;deg[e[1]]++});
+ L.E=L.E.filter(e=>!(deg[e[0]]===1||deg[e[1]]===1));L.adj=L.pp.map(()=>[]);L.E.forEach(e=>{L.adj[e[0]].push(e[1]);L.adj[e[1]].push(e[0])})});
+CT.forEach(c=>{const L=LAY[c.id];L.cn=L.pp.map((_,i)=>i).filter(i=>L.adj[i].length>0)});
+// 街頭表演廣場：整片廣場不能壓到道路、河流、景點；找不到空地時，拆掉穿過廣場、拆了也不會讓路網斷開的路段
+CT.forEach(c=>{if(c.id==='p')return;const L=LAY[c.id],R0=c.id==='v'?1.54:1.4,RP=RVP[c.id];
+ const sdg=(x,z,a,b)=>{const dx=b[0]-a[0],dz=b[1]-a[1],t=Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz||1)));return Math.hypot(x-a[0]-dx*t,z-a[1]-dz*t)};
+ const rD=(x,z)=>{let m=9;for(let i=0;i<RP.length-1;i++)m=Math.min(m,sdg(x,z,[RP[i].x,RP[i].z],[RP[i+1].x,RP[i+1].z]));return m},pD=(x,z)=>L.po.reduce((m,o)=>Math.min(m,Math.hypot(o[0]-x,o[1]-z)),9),nD=(x,z)=>L.pp.reduce((m,o)=>Math.min(m,Math.hypot(o[0]-x,o[1]-z)),9);
+ const conn=E2=>{const ad=L.pp.map(()=>[]);E2.forEach(e=>{ad[e[0]].push(e[1]);ad[e[1]].push(e[0])});if(ad.some(a=>!a.length))return false;const seen=new Set([0]),q=[0];while(q.length){const u=q.shift();ad[u].forEach(v=>{if(!seen.has(v)){seen.add(v);q.push(v)}})}return seen.size===L.pp.length};
+ let pz=null;
+ for(const S of [1,.9,.8,.7,.62,.55]){const R=R0*S;let best=null;for(let gx=-5.2;gx<=5.2;gx+=.15)for(let gz=-5.2;gz<=5.2;gz+=.15){const r=Math.hypot(gx,gz);if(r>6.2-R||(best&&r>=best.r))continue;if(rD(gx,gz)<R+.38||pD(gx,gz)<R+.55||nD(gx,gz)<R+.45)continue;
+   const cut=L.E.filter(e=>sdg(gx,gz,L.pp[e[0]],L.pp[e[1]])<R+.42);if(cut.length>({1:0,.9:1,.8:2,.7:3,.62:3,.55:3})[S])continue;if(cut.length&&!conn(L.E.filter(e=>!cut.includes(e))))continue;best={x:gx,z:gz,r,R,cut}}
+  if(best){pz=best;break}}
+ if(!pz){/* 最後手段：取淨空最大的一點，廣場半徑就用那個淨空（至少 .55） */let b=null;for(let gx=-5.2;gx<=5.2;gx+=.12)for(let gz=-5.2;gz<=5.2;gz+=.12){const r=Math.hypot(gx,gz);if(r>5.4)continue;const eD=L.E.reduce((m,e)=>Math.min(m,sdg(gx,gz,L.pp[e[0]],L.pp[e[1]])),9);const cl=Math.min(rD(gx,gz)-.38,pD(gx,gz)-.55,nD(gx,gz)-.45,eD-.42,6.1-r);if(!b||cl>b.c)b={x:gx,z:gz,c:cl}}if(b&&b.c>=.55)pz={x:b.x,z:b.z,R:Math.min(b.c,R0),cut:[]}}
+ if(pz){if(pz.cut.length){L.E=L.E.filter(e=>!pz.cut.includes(e));L.adj=L.pp.map(()=>[]);L.E.forEach(e=>{L.adj[e[0]].push(e[1]);L.adj[e[1]].push(e[0])})}L.pz0={x:pz.x,z:pz.z,R:pz.R}}});
 const PC={p:{bg:'#3a4066',rd:'#8c93c4',re:'#1e2240',rim:0x262a48},v:{bg:'#5a4036',rd:'#b39a88',re:'#2c1d18',rim:0x3a2a24},k:{bg:'#2a4f5c',rd:'#86b0be',re:'#122a32',rim:0x1c3640},b:{bg:'#4f3048',rd:'#b088a8',re:'#261422',rim:0x331e2e}};
 PC.c={bg:'#4a3a3c',rd:'#c49a8a',re:'#2a1c1c',rim:0x38282a};
 const SV={p:['Becherovka 草本酒','Moser 水晶玻璃','捷克石榴石首飾','木製玩偶與提線木偶','溫泉薄脆餅 Lázeňské oplatky','捷克啤酒（Pilsner Urquell 等）'],v:['Mozartkugeln 莫札特巧克力球','Manner 榛果威化餅','Sachertorte 薩赫蛋糕','Demel 糖果與果醬','Julius Meinl 咖啡','Augarten 瓷器','Zotter 巧克力'],b:['Szeged 紅椒粉 paprika','Tokaji 托卡伊貴腐酒','Herend 赫倫瓷器','Unicum 草本酒','Pick 薩拉米臘腸','Túró Rudi 乳酪巧克力棒','Kalocsa 刺繡'],k:['Bratislavské rožky 布拉提斯拉瓦月牙麵包','Demänovka 草本酒','Bryndza 羊乳酪','Slivovica 李子白蘭地','Modra 手繪陶器','Horalky 威化餅','斯洛伐克民俗刺繡與木雕']};

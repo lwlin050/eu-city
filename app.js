@@ -49,18 +49,522 @@ function signTex(txt,bg){const W=384,H=108,c=document.createElement('canvas');c.
 const bx=(G,w,h,d,col,x,y,z)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),M(col));m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;G.add(m);return m};
 const cn=(G,r,h,n,col,x,y,z,ry)=>{const m=new THREE.Mesh(new THREE.ConeGeometry(r,h,n),M(col));m.position.set(x,y,z);m.rotation.y=ry||0;m.castShadow=m.receiveShadow=true;G.add(m);return m};
 const cy=(G,r1,r2,h,n,col,x,y,z)=>{const m=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,n),M(col));m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;G.add(m);return m};
-const win=(G,x,y,z)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(.09,.14),BM(0xffe6a0));m.position.set(x,y,z);G.add(m)};
+const win=(G,x,y,z)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(.09,.14),S2WINM);/* 窗戶：白天玻璃色，夜間點燈 */m.position.set(x,y,z);G.add(m)};
 // 名稱看板：景點、博物館（建築、城堡）在建築頂端上方標名；餐廳不標
 const LABC={s:'#2f5d3a',m:'#5b3f86'};
 // 與河上代表大橋同名的景點（查理大橋、鏈橋、理髮師橋）：不另做模型、不另標名，大橋本身就是它
-const brDup=p=>{const B=typeof S2BR!=='undefined'&&S2BR[p[0]];if(!B)return false;const core=B.n.split(/[ （(]/)[0],nm=p[2].split(' ')[0];return core.includes(nm)||nm.includes(core)};
+const brDup=p=>{const B=typeof S2BR!=='undefined'&&S2BR[p[0]],bn=(B&&B.n)||(typeof S2BRN!=='undefined'&&S2BRN[p[0]]);if(!bn)return false;const core=bn.split(/[ （(]/)[0],nm=p[2].split(' ')[0];return core.includes(nm)||nm.includes(core)};
 const lab=(G,p)=>{const bg=LABC[p[1]];if(!bg||brDup(p))return;
 G.updateMatrixWorld(true);const bb=new THREE.Box3().setFromObject(G);sgn(G,p[2],bg,(isFinite(bb.max.y)?bb.max.y:1)+.28)};
 const sgn=(G,txt,bg,y)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(1.4,.39),new THREE.MeshBasicMaterial({map:signTex(txt,bg),side:THREE.DoubleSide,transparent:true,depthTest:false}));m.position.y=y;m.renderOrder=20;G.add(m);signs.push(m)};
-function model(p,i,c){const G=new THREE.Group(),t=p[1],v=i%4;if(brDup(p))return G;cy(G,.44,.48,.08,12,0xe8d3a0,0,.04,0);if(t==='w'){S2kiosk(G,1,0,0).position.y=.08;G.position.y=-.9;G.scale.setScalar(.9);return G}
+// ==================== 布拉格：依實景重新設計的景點、博物館、餐廳、交通 ====================
+// 每個模型面朝 +z，底座圓盤頂面在 y=.08；餐廳另加一面縮小的食物圖示看板（見 model()）
+const PX={};
+const ptx=(k,w,h,fn)=>{if(PX[k])return PX[k];const c=document.createElement('canvas');c.width=w;c.height=h;fn(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.anisotropy=4;return PX[k]=t};
+const ppl=(G,w,h,t,x,y,z,ry)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshStandardMaterial({map:t,roughness:.7}));m.position.set(x,y,z);m.rotation.y=ry||0;G.add(m);return m};
+// 雙坡屋頂（屋脊沿 x），w 寬、d 深、h 高
+const pgb=(G,w,d,h,col,x,y,z,ry)=>{const s=new THREE.Shape();s.moveTo(-d/2,0);s.lineTo(d/2,0);s.lineTo(0,h);s.lineTo(-d/2,0);const g=new THREE.ExtrudeGeometry(s,{depth:w,bevelEnabled:false});g.translate(0,0,-w/2);g.rotateY(Math.PI/2);const m=new THREE.Mesh(g,M(col));m.position.set(x,y,z);m.rotation.y=ry||0;m.castShadow=true;G.add(m);return m};
+const psign=(txt,bg,fg)=>ptx('sg'+txt+bg,256,48,(x,w,h)=>{x.fillStyle=bg;x.fillRect(0,0,w,h);x.fillStyle=fg||'#fff';x.font='bold 30px Georgia,serif';x.textAlign='center';x.textBaseline='middle';x.fillText(txt,w/2,h/2+2)});
+const pwin=(G,x0,x1,n,y,z,col)=>{for(let i=0;i<n;i++){const x=n>1?x0+(x1-x0)*i/(n-1):x0;win(G,x,y,z)}};
+// 窄長的舊城街屋（三角山牆朝街），供多個模型共用
+const phouse=(G,w,h,d,wc,rc,x,z,ry)=>{const H=new THREE.Group();H.position.set(x,0,z);H.rotation.y=ry||0;G.add(H);bx(H,w,h,d,wc,0,.08+h/2,0);pgb(H,d+.02,w+.02,.16,rc,0,.08+h,0,Math.PI/2);const f=new THREE.Shape();f.moveTo(-w/2,0);f.lineTo(w/2,0);f.lineTo(0,.16);f.lineTo(-w/2,0);const gm=new THREE.Mesh(new THREE.ShapeGeometry(f),M(wc));gm.position.set(0,.08+h,d/2+.001);H.add(gm);for(let k=0;k<Math.floor(h/.13);k++)win(H,0,.17+k*.13,d/2+.005);return H};
+const PRG3D={
+'布拉格城堡':G=>{// 城堡宮殿長翼（奶白牆、灰綠屋頂）＋聖維特大教堂（哥德式、雙西塔、高聳南塔綠色銅頂、飛扶壁）
+ const CR=0xece3cc,GR=0x6f8f7e,ST=0x8c8576,DK=0x4d4a44;
+ bx(G,1.4,.24,.34,CR,0,.2,.28);pgb(G,1.42,.36,.1,GR,0,.32,.28);pwin(G,-.6,.6,9,.2,.452,0);
+ [-.58,.58].forEach(x=>{bx(G,.22,.3,.6,CR,x,.23,-.05);pgb(G,.62,.24,.1,GR,x,.38,-.05,Math.PI/2)});
+ bx(G,.9,.34,.32,ST,0,.25,-.18);pgb(G,.92,.34,.22,DK,0,.42,-.18);
+ for(let i=0;i<6;i++){const x=-.36+i*.144;[-1,1].forEach(s=>{const b=bx(G,.03,.22,.08,ST,x,.25,-.18+s*.2);cn(G,.025,.1,4,ST,x,.41,-.18+s*.2)})}
+ // 西立面雙塔
+ [-.08,.08].forEach(z=>{bx(G,.1,.55,.1,ST,-.5,.36,-.18+z);cn(G,.08,.3,8,DK,-.5,.78,-.18+z)});
+ const rose=new THREE.Mesh(new THREE.CircleGeometry(.05,16),M(0x3a5a8a,0x3a5a8a));rose.rotation.y=-Math.PI/2;rose.position.set(-.556,.42,-.18);G.add(rose);
+ // 南塔：方塔＋文藝復興綠色銅頂
+ bx(G,.16,.72,.16,ST,.12,.44,.02);cy(G,.09,.11,.12,8,GR,.12,.86,.02);DM(G,.1,GR,.12,.92,.02);cn(G,.03,.16,6,0xd9b24a,.12,1.06,.02);
+ const ck=new THREE.Mesh(new THREE.CircleGeometry(.035,16),M(0xd9b24a));ck.position.set(.12,.66,.101);G.add(ck);
+ cn(G,.04,.25,6,0x3a4a44,.3,.55,-.18)},
+'舊城廣場與天文鐘':G=>{// 舊城市政廳鐘樓（天文鐘）＋泰恩教堂雙黑尖塔＋揚・胡斯紀念碑
+ const ST=0xb5a88f,DK=0x2f2f33;
+ bx(G,.2,.8,.2,ST,-.35,.48,.15);cn(G,.17,.22,4,DK,-.35,.99,.15,Math.PI/4);[-1,1].forEach(a=>[-1,1].forEach(b=>cn(G,.025,.1,4,DK,-.35+a*.09,.93,.15+b*.09)));
+ bx(G,.24,.035,.24,ST,-.35,.86,.15);
+ const clk=ptx('astro',128,128,(x,w)=>{const c=w/2;x.fillStyle='#2a4a8a';x.beginPath();x.arc(c,c,60,0,7);x.fill();x.fillStyle='#d9b24a';x.beginPath();x.arc(c,c,60,Math.PI*.15,Math.PI*.85);x.fill();x.fillStyle='#7a4a2a';x.beginPath();x.arc(c,c,60,Math.PI*1.1,Math.PI*1.9);x.fill();x.strokeStyle='#f2d070';x.lineWidth=4;x.beginPath();x.arc(c,c,58,0,7);x.stroke();x.beginPath();x.arc(c+10,c-6,34,0,7);x.stroke();for(let i=0;i<24;i++){const a=i/24*6.283;x.beginPath();x.moveTo(c+Math.cos(a)*50,c+Math.sin(a)*50);x.lineTo(c+Math.cos(a)*58,c+Math.sin(a)*58);x.stroke()}x.fillStyle='#f2d070';x.beginPath();x.arc(c,c,6,0,7);x.fill()});
+ ppl(G,.15,.15,clk,-.35,.4,.252);ppl(G,.13,.13,ptx('cal',64,64,(x,w)=>{x.fillStyle='#e8dcc0';x.beginPath();x.arc(32,32,30,0,7);x.fill();x.strokeStyle='#8a5a2a';x.lineWidth=2;for(let i=0;i<12;i++){const a=i/12*6.283;x.beginPath();x.moveTo(32,32);x.lineTo(32+Math.cos(a)*30,32+Math.sin(a)*30);x.stroke()}x.fillStyle='#d9b24a';x.beginPath();x.arc(32,32,9,0,7);x.fill()}),-.35,.22,.252);
+ bx(G,.36,.36,.28,0xe9dcc0,-.12,.26,.1);pgb(G,.3,.38,.14,0xb5473a,-.12,.44,.1);
+ // 泰恩教堂：教堂主體＋兩座尖塔（主塔四角小尖塔）
+ bx(G,.36,.4,.4,0xd8cdb4,.32,.28,-.22);pgb(G,.42,.38,.22,0x5a4a44,.32,.48,-.22,Math.PI/2);
+ [.2,.44].forEach(x=>{bx(G,.11,.62,.11,0xd8cdb4,x,.39,-.02);cn(G,.09,.42,4,DK,x,.91,-.02,Math.PI/4);[-1,1].forEach(a=>[-1,1].forEach(b=>cn(G,.022,.13,4,DK,x+a*.06,.79,-.02+b*.06)));cn(G,.015,.06,4,0xd9b24a,x,1.15,-.02)});
+ // 揚・胡斯紀念碑（深綠青銅群像）
+ bx(G,.22,.05,.1,0x6a6a62,.25,.105,.32);[-.07,0,.07].forEach((x,i)=>{cy(G,.018,.026,.08+i%2*.02,7,0x3f5a4a,.25+x,.17,.32);const h=new THREE.Mesh(new THREE.SphereGeometry(.018,8,6),M(0x3f5a4a));h.position.set(.25+x,.23+i%2*.02,.32);G.add(h)})},
+'布拉格猶太博物館':G=>{// 舊新猶太會堂（哥德式磚造、鋸齒山牆）＋西班牙會堂（摩爾式）＋舊猶太墓園墓碑群
+ const BR=0x9a8670;bx(G,.38,.3,.26,BR,-.25,.23,.05);pgb(G,.4,.28,.22,0x6a5a4c,-.25,.38,.05,Math.PI/2);
+ const gab=new THREE.Shape();gab.moveTo(-.14,0);for(let i=0;i<7;i++){const x=-.14+i*.04;gab.lineTo(x,(i<4?i:6-i)*.06);gab.lineTo(x+.04,(i<4?i:6-i)*.06)}gab.lineTo(.14,0);gab.lineTo(-.14,0);const gm=new THREE.Mesh(new THREE.ExtrudeGeometry(gab,{depth:.03,bevelEnabled:false}),M(0x8a6a50));gm.position.set(-.25,.38,.17);G.add(gm);
+ [-.33,-.17].forEach(x=>{bx(G,.04,.12,.01,0x2a2a2a,x,.24,.181)});
+ bx(G,.34,.32,.3,0xe2cfa6,.25,.24,-.15);DM(G,.12,0x7a8a6a,.25,.4,-.15);[-1,1].forEach(s=>{bx(G,.05,.38,.05,0xc8a066,.25+s*.15,.27,0);cn(G,.035,.08,8,0x7a8a6a,.25+s*.15,.5,0)});
+ for(let i=0;i<3;i++){const x=.16+i*.09;bx(G,.05,.1,.01,0x5a3a2a,x,.2,.0);const a=new THREE.Mesh(new THREE.CircleGeometry(.025,10,0,Math.PI),M(0x5a3a2a));a.position.set(x,.25,.001);G.add(a)}
+ for(let i=0;i<22;i++){const x=-.4+(i%11)*.06+((i*7)%5)*.004,z=.28+Math.floor(i/11)*.08;const t=bx(G,.035,.06+(i%3)*.015,.01,[0x8a8a82,0x7a7468,0x9a958a][i%3],x,.12,z);t.rotation.z=((i*13)%7-3)*.05;t.rotation.y=((i*5)%5-2)*.1}},
+'國家博物館':G=>{// 新文藝復興長立面、中央大圓頂、四角塔頂、前方坡道與聖瓦茨拉夫雕像在前
+ const CR=0xe2d6b8,RF=0x5f7a72,WH=0xf3ecdc;bx(G,1.3,.38,.42,CR,0,.27,0);bx(G,1.32,.04,.44,WH,0,.47,0);pwin(G,-.55,.55,10,.32,.212,0);pwin(G,-.55,.55,10,.17,.212,0);
+ bx(G,.36,.46,.46,CR,0,.31,.02);for(let i=0;i<4;i++)cy(G,.018,.02,.26,8,WH,-.12+i*.08,.3,.26);const s=new THREE.Shape();s.moveTo(-.2,0);s.lineTo(.2,0);s.lineTo(0,.1);s.lineTo(-.2,0);const pd=new THREE.Mesh(new THREE.ExtrudeGeometry(s,{depth:.06,bevelEnabled:false}),M(WH));pd.position.set(0,.54,.22);G.add(pd);
+ cy(G,.18,.2,.16,16,CR,0,.62,-.05);DM(G,.18,RF,0,.7,-.05);cy(G,.035,.04,.08,8,WH,0,.9,-.05);cn(G,.04,.08,8,RF,0,.97,-.05);
+ [-.56,.56].forEach(x=>{bx(G,.2,.44,.44,CR,x,.3,0);DM(G,.08,RF,x,.52,0)});
+ for(let i=0;i<5;i++)bx(G,.5-i*.04,.016,.06,0xd8ceb8,0,.088+i*.016,.32+i*.03-.0)},
+'維謝赫拉德':G=>{// 聖彼得聖保羅聖殿：雙新哥德式鏤空尖塔（深灰綠），坐落在磚造堡壘城牆上
+ const BR=0x9a6a4a,ST=0xd8cbb0,DK=0x3f4a44;
+ const w=new THREE.Shape();w.moveTo(-.55,-.3);w.lineTo(.55,-.3);w.lineTo(.62,.05);w.lineTo(.4,.32);w.lineTo(-.4,.32);w.lineTo(-.62,.05);w.lineTo(-.55,-.3);const wm=new THREE.Mesh(new THREE.ExtrudeGeometry(w,{depth:.18,bevelEnabled:false}),M(BR));wm.rotation.x=-Math.PI/2;wm.position.y=.08;G.add(wm);
+ for(let i=0;i<10;i++)bx(G,.06,.04,.06,BR,-.5+i*.11,.28,.3);
+ bx(G,.5,.3,.26,ST,0,.41,-.05);pgb(G,.52,.28,.16,0x4a5a54,0,.56,-.05);
+ [-.13,.13].forEach(x=>{bx(G,.11,.5,.11,ST,x,.51,.1);cn(G,.075,.42,8,DK,x,.97,.1);for(let k=0;k<4;k++){const r=new THREE.Mesh(new THREE.TorusGeometry(.06-k*.012,.006,4,8),M(DK));r.rotation.x=Math.PI/2;r.position.set(x,.82+k*.08,.1);G.add(r)}});
+ const rw=new THREE.Mesh(new THREE.CircleGeometry(.05,14),M(0x3a5a8a,0x3a5a8a));rw.position.set(0,.45,.083);G.add(rw);
+ [-.3,.3].forEach(x=>cn(G,.12,.3,7,0x3f8a4a,x,.38,.18))},
+'瓦茨拉夫廣場':G=>{// 長條林蔭大道：中央綠帶與街燈，盡頭是聖瓦茨拉夫騎馬像（深色青銅）
+ bx(G,.42,.012,1.25,0x9a948a,0,.086,0);bx(G,.14,.02,1.1,0x6aa456,0,.094,0);for(let i=0;i<5;i++){cy(G,.008,.01,.22,5,0x2f2f33,-.17,.19,-.48+i*.24);bx(G,.03,.03,.03,0xffe6a0,-.17,.3,-.48+i*.24);cy(G,.008,.01,.22,5,0x2f2f33,.17,.19,-.36+i*.24);bx(G,.03,.03,.03,0xffe6a0,.17,.3,-.36+i*.24)}
+ bx(G,.24,.16,.16,0x9a9282,0,.16,-.48);const H=new THREE.Group();H.position.set(0,.24,-.48);G.add(H);const D=0x3a4a40;bx(H,.06,.06,.18,D,0,.07,0);[-1,1].forEach(a=>[-1,1].forEach(b=>bx(H,.018,.07,.018,D,a*.02,.01,b*.06)));const nk=bx(H,.04,.08,.04,D,0,.12,.08);nk.rotation.x=.5;bx(H,.035,.035,.06,D,0,.16,.11);cy(H,.018,.024,.08,6,D,0,.14,-.01);const hd=new THREE.Mesh(new THREE.SphereGeometry(.018,8,6),M(D));hd.position.set(0,.2,-.01);H.add(hd);cy(H,.004,.004,.18,4,D,.03,.2,0);bx(H,.004,.04,.025,0xd9b24a,.03,.27,.01);
+ [[-.33,0xe6c88a],[.33,0xd9b3a0]].forEach(([x,c])=>{for(let i=0;i<4;i++)phouse(G,.18,.38+(i%2)*.08,.24,[c,0xf0e2c0,0xc8d6c8,0xe8cfa0][i],[0xb5473a,0x6a7f9a][i%2],x,-.42+i*.3,x<0?Math.PI/2:-Math.PI/2)})},
+'黃金巷':G=>{// 城堡北牆下的彩色小屋（22 號藍屋是卡夫卡曾住處），後方城牆與達利波爾卡圓塔
+ bx(G,1.2,.42,.14,0xbdb39c,0,.29,-.22);for(let i=0;i<12;i++)bx(G,.05,.05,.14,0xbdb39c,-.55+i*.1,.52,-.22);
+ cy(G,.17,.19,.6,12,0xbdb39c,.55,.38,-.15);cn(G,.21,.24,12,0x5a4a40,.55,.8,-.15);
+ const cols=[0xf2c14e,0x5b8fd9,0xe8574a,0x7ab87a,0xf4a6c0,0x5bc0c0,0xf2e2b0];for(let i=0;i<7;i++){const x=-.52+i*.15,h=.16+(i%3)*.03;bx(G,.14,h,.16,cols[i],x,.08+h/2,-.06);pgb(G,.16,.18,.08,i%2?0xb5473a:0x8a4a32,x,.08+h,-.06);bx(G,.04,.08,.01,0x5a3a2a,x,.12,.021);win(G,x+.03,.08+h*.65,.021);bx(G,.02,.05,.02,0x8a4a32,x+.04,.14+h,-.08)}},
+'聖尼古拉教堂':G=>{// 小城聖尼古拉教堂：巴洛克粉白立面、巨大綠色銅圓頂與高聳鐘樓
+ const CR=0xf1e3d4,PK=0xe8c8c0,GR=0x5f9a7a;bx(G,.5,.34,.6,CR,-.1,.25,0);const fr=new THREE.Shape();fr.moveTo(-.25,0);fr.lineTo(.25,0);fr.lineTo(.25,.22);fr.quadraticCurveTo(.12,.24,0,.34);fr.quadraticCurveTo(-.12,.24,-.25,.22);fr.lineTo(-.25,0);const fm=new THREE.Mesh(new THREE.ExtrudeGeometry(fr,{depth:.06,bevelEnabled:false}),M(PK));fm.position.set(-.1,.42,.25);G.add(fm);
+ [-.2,-.1,0].forEach(x=>cy(G,.016,.018,.3,8,0xfff8ea,x,.26,.31));win(G,-.1,.52,.312);
+ cy(G,.2,.22,.18,16,CR,-.1,.51,-.12);const dm=new THREE.Mesh(new THREE.SphereGeometry(.22,16,10,0,6.283,0,1.5708),M(GR));dm.scale.y=1.25;dm.position.set(-.1,.6,-.12);G.add(dm);cy(G,.05,.06,.1,8,CR,-.1,.92,-.12);DM(G,.06,GR,-.1,.97,-.12);cn(G,.015,.08,6,0xd9b24a,-.1,1.06,-.12);
+ bx(G,.18,.78,.18,CR,.3,.47,-.12);cy(G,.1,.12,.12,8,GR,.3,.92,-.12);DM(G,.11,GR,.3,.98,-.12);cy(G,.04,.05,.08,8,GR,.3,1.12,-.12);cn(G,.035,.14,8,GR,.3,1.22,-.12);win(G,.3,.7,-.029)},
+'列儂牆':G=>{// 塗滿和平塗鴉的長牆，中央約翰・藍儂畫像
+ const T=ptx('lennon',512,128,(x,w,h)=>{const cs=['#e83a5a','#2f8fe0','#f2c230','#3fb06a','#a05ad8','#ff7a2a','#1ac0c0','#ffffff'];x.fillStyle='#f4efe6';x.fillRect(0,0,w,h);for(let i=0;i<180;i++){x.fillStyle=cs[i%8];x.globalAlpha=.85;x.beginPath();x.ellipse((i*61)%w,(i*37)%h,6+(i%5)*5,4+(i%4)*4,i,0,7);x.fill()}x.globalAlpha=1;x.font='bold 22px sans-serif';['PEACE','LOVE','IMAGINE','☮','♥','ALL YOU NEED IS LOVE'].forEach((t,i)=>{x.fillStyle=cs[(i*3)%8];x.fillText(t,10+i*84,24+(i%3)*40)});
+  x.fillStyle='#f6e6c8';x.beginPath();x.ellipse(256,70,34,44,0,0,7);x.fill();x.fillStyle='#3a2a1a';x.beginPath();x.ellipse(256,40,40,26,0,Math.PI,0);x.fill();x.fillRect(216,40,14,50);x.fillRect(282,40,14,50);x.strokeStyle='#222';x.lineWidth=4;[240,272].forEach(cx=>{x.beginPath();x.arc(cx,68,12,0,7);x.stroke()});x.beginPath();x.moveTo(252,68);x.lineTo(260,68);x.stroke()});
+ bx(G,1.2,.36,.08,0xd8cfc0,0,.26,0);ppl(G,1.18,.34,T,0,.26,.042);ppl(G,1.18,.34,T,0,.26,-.042,Math.PI);bx(G,1.22,.03,.1,0xb5a88f,0,.455,0);
+ [-.45,.45].forEach(x=>cn(G,.12,.34,7,0x4f9a58,x,.4,-.2))},
+'跳舞的房子':G=>{// 跳舞的房子：玻璃「金姐」（腰身內縮）挽著混凝土「佛雷」（波浪窗列），頂上金屬網狀「梅杜莎」
+ const ft=new THREE.CylinderGeometry(.17,.13,.12,16);const g1=new THREE.Group();g1.position.set(-.2,0,.05);G.add(g1);
+ const glass=new THREE.MeshStandardMaterial({color:0x9ac8e0,roughness:.15,metalness:.4,transparent:true,opacity:.85});
+ [[.16,.1,.18],[.11,.18,.28],[.13,.27,.18],[.17,.36,.14]].forEach(([r,y,h])=>{const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r*.9,h,16),glass);m.position.y=.08+y;g1.add(m)});
+ for(let i=0;i<5;i++){cy(g1,.008,.008,.14,4,0x6a6a6a,Math.cos(i*1.3)*.1,.13,Math.sin(i*1.3)*.1)}
+ const F=new THREE.Group();F.position.set(.14,0,0);G.add(F);bx(F,.36,.58,.32,0xe8e0d2,0,.37,0);
+ for(let r=0;r<6;r++)for(let c=0;c<4;c++){const y=.15+r*.09,x=-.12+c*.08+Math.sin(r*1.3+c)*.015;bx(F,.05,.04,.01,0x3a4a5a,x,y,.161)}
+ for(let r=0;r<5;r++){const b=bx(F,.37,.006,.33,0xc8c0b0,0,.19+r*.09+Math.sin(r)*.01,0);b.rotation.z=Math.sin(r*1.7)*.05}
+ const md=new THREE.Mesh(new THREE.SphereGeometry(.12,10,6,0,6.283,0,1.6),new THREE.MeshStandardMaterial({color:0x8a8e92,metalness:.7,roughness:.4,wireframe:true}));md.scale.y=.7;md.position.set(.14,.7,0);G.add(md);cy(G,.1,.1,.03,12,0x8a8e92,.14,.68,0)},
+'佩特任瞭望塔':G=>{// 佩特任瞭望塔：八角形鋼架塔（仿艾菲爾鐵塔），位於佩特任山林間
+ const S=0x7a5a42;cy(G,.4,.46,.08,16,0x6aa456,0,.12,0);
+ const leg=(a)=>{const x0=Math.cos(a)*.2,z0=Math.sin(a)*.2,x1=Math.cos(a)*.04,z1=Math.sin(a)*.04;const v0=new THREE.Vector3(x0,.16,z0),v1=new THREE.Vector3(x1,1.18,z1),d=v1.clone().sub(v0),m=new THREE.Mesh(new THREE.CylinderGeometry(.012,.016,d.length(),5),M(S));m.position.copy(v0).addScaledVector(d,.5);m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());G.add(m)};
+ for(let i=0;i<8;i++)leg(i/8*6.283);[.35,.6,.85,1.05].forEach((y,i)=>{const r=.2-(y-.16)/1.02*.16;const t=new THREE.Mesh(new THREE.TorusGeometry(r,.008,4,8),M(S));t.rotation.x=Math.PI/2;t.position.y=y;G.add(t);if(i===1){cy(G,r+.03,r+.03,.02,8,S,0,y,0)}});
+ cy(G,.05,.05,.06,8,S,0,1.2,0);cn(G,.02,.12,6,S,0,1.29,0);cy(G,.003,.003,.1,4,0xc8102e,0,1.37,0);
+ [[-.3,.2],[.32,.18],[-.25,-.3],[.28,-.26]].forEach(([x,z])=>{cy(G,.02,.025,.12,5,0x7a5638,x,.2,z);const c=new THREE.Mesh(new THREE.SphereGeometry(.1,8,6),M(0x4f9a58));c.position.set(x,.32,z);G.add(c)})},
+'斯特拉霍夫圖書館':G=>{// 斯特拉霍夫修道院：聖母升天教堂雙塔（白牆、綠色洋蔥形頂）＋巴洛克圖書館長廳
+ const CR=0xf3ead6,GR=0x5f9a7a;bx(G,.4,.36,.5,CR,-.25,.26,0);pgb(G,.52,.4,.16,0xb5473a,-.25,.44,0,Math.PI/2);
+ [-.38,-.12].forEach(x=>{bx(G,.11,.6,.11,CR,x,.38,.22);const o=new THREE.Mesh(new THREE.SphereGeometry(.07,12,8),M(GR));o.scale.y=1.2;o.position.set(x,.74,.22);G.add(o);cy(G,.035,.045,.06,8,GR,x,.83,.22);cn(G,.025,.1,8,GR,x,.9,.22);win(G,x,.52,.276)});
+ bx(G,.52,.3,.32,0xe8d8b0,.25,.23,-.05);pgb(G,.54,.34,.14,0x6a7f9a,.25,.38,-.05);pwin(G,.05,.45,5,.24,.111,0);
+ const lib=ptx('lib',128,64,(x,w,h)=>{x.fillStyle='#5a3a22';x.fillRect(0,0,w,h);for(let i=0;i<16;i++){x.fillStyle=['#8a4a2a','#c89a4a','#4a5a2a','#7a2a2a'][i%4];x.fillRect(i*8+1,6,6,24);x.fillRect(i*8+1,36,6,24)}x.fillStyle='#d9b24a';x.fillRect(0,31,w,3)});ppl(G,.14,.07,lib,.25,.38,.111)},
+'火藥塔':G=>{// 火藥塔：晚期哥德式黑灰色城門塔，陡峭尖頂與四角小尖塔，下方拱門通道
+ const DK=0x5a5650,RF=0x2f2f33;bx(G,.34,.82,.34,DK,0,.49,0);const a=new THREE.Mesh(new THREE.CircleGeometry(.09,12,0,Math.PI),M(0x1a1a1a));a.position.set(0,.24,.171);G.add(a);bx(G,.18,.16,.01,0x1a1a1a,0,.16,.171);
+ [.42,.62].forEach(y=>[-.08,.08].forEach(x=>{bx(G,.05,.1,.01,0x2a2a2a,x,y,.171);const t=new THREE.Mesh(new THREE.CircleGeometry(.025,8,0,Math.PI),M(0x2a2a2a));t.position.set(x,y+.05,.171);G.add(t)}));
+ for(let i=0;i<4;i++)bx(G,.36,.012,.36,0x7a766e,0,.32+i*.17,0);bx(G,.38,.04,.38,0x7a766e,0,.92,0);
+ cn(G,.26,.5,4,RF,0,1.19,0,Math.PI/4);[-1,1].forEach(x=>[-1,1].forEach(z=>{cy(G,.03,.03,.1,6,DK,x*.16,.97,z*.16);cn(G,.04,.18,6,RF,x*.16,1.11,z*.16)}));cn(G,.015,.08,4,0xd9b24a,0,1.47,0)},
+'市民會館':G=>{// 市民會館：新藝術風格，奶黃立面、正門上方半圓形彩色馬賽克〈向布拉格致敬〉、後方綠色圓頂
+ const CR=0xf0dca0,WH=0xf8f0dc,GR=0x5f9a7a;bx(G,1.0,.46,.46,CR,0,.31,0);bx(G,1.02,.03,.48,WH,0,.55,0);pwin(G,-.42,.42,8,.42,.231,0);pwin(G,-.42,.42,8,.22,.231,0);
+ bx(G,.36,.6,.2,CR,0,.38,.2);const mos=ptx('mosaic',128,64,(x,w,h)=>{const g=x.createRadialGradient(64,64,4,64,64,64);g.addColorStop(0,'#f2d070');g.addColorStop(.5,'#e88a3a');g.addColorStop(1,'#3a6aa0');x.fillStyle=g;x.beginPath();x.arc(64,64,62,Math.PI,0);x.fill();for(let i=0;i<9;i++){x.fillStyle=['#fff','#c8102e','#2f8a4a'][i%3];x.beginPath();x.arc(20+i*11,52-Math.sin(i/8*3.14)*18,4,0,7);x.fill()}x.strokeStyle='#d9b24a';x.lineWidth=4;x.beginPath();x.arc(64,64,62,Math.PI,0);x.stroke()});
+ const sm=new THREE.Mesh(new THREE.CircleGeometry(.15,20,0,Math.PI),new THREE.MeshStandardMaterial({map:mos,roughness:.4}));sm.position.set(0,.5,.302);G.add(sm);
+ bx(G,.2,.22,.01,0x3a2a1a,0,.19,.301);bx(G,.42,.02,.12,0x6a5a3a,0,.31,.34);[-.16,.16].forEach(x=>{cy(G,.012,.012,.12,6,0x6a5a3a,x,.25,.38)});
+ [-.14,.14].forEach(x=>{const f=new THREE.Group();f.position.set(x,.68,.25);G.add(f);cy(f,.015,.025,.08,6,0xd9c890,0,.04,0);const h=new THREE.Mesh(new THREE.SphereGeometry(.016,8,6),M(0xd9c890));h.position.y=.095;f.add(h)});
+ cy(G,.17,.19,.12,16,CR,0,.62,-.08);const dm=new THREE.Mesh(new THREE.SphereGeometry(.18,16,10,0,6.283,0,1.5708),M(GR));dm.scale.y=.9;dm.position.set(0,.68,-.08);G.add(dm);cy(G,.03,.04,.08,8,0xd9b24a,0,.86,-.08)},
+'布拉格地鐵':G=>{// 布拉格地鐵入口：往下的樓梯、玻璃雨棚、立柱上的地鐵標誌（三角箭頭 M）
+ const lg=ptx('metro',64,64,(x,w)=>{x.fillStyle='#fff';x.fillRect(0,0,w,w);x.fillStyle='#e2001a';x.beginPath();x.moveTo(8,56);x.lineTo(32,8);x.lineTo(56,56);x.closePath();x.fill();x.fillStyle='#fff';x.font='bold 26px sans-serif';x.textAlign='center';x.fillText('M',32,50)});
+ bx(G,.5,.02,.7,0x7a7670,0,.09,0);for(let i=0;i<6;i++)bx(G,.34,.03,.08,0x9a958a,0,.085-i*.005,-.25+i*.09);[-1,1].forEach(s=>bx(G,.04,.14,.7,0xb8b2a6,s*.21,.15,0));
+ const gl=new THREE.MeshStandardMaterial({color:0xbfe0f0,transparent:true,opacity:.55,roughness:.1});const c=new THREE.Mesh(new THREE.BoxGeometry(.5,.015,.56),gl);c.position.set(0,.4,0);c.rotation.x=.12;G.add(c);[-1,1].forEach(a=>[-1,1].forEach(b=>cy(G,.01,.01,.3,6,0x5a5a5a,a*.23,.25,b*.25)));
+ cy(G,.015,.015,.5,6,0x5a5a5a,.32,.33,.3);ppl(G,.14,.14,lg,.32,.62,.31);ppl(G,.14,.14,lg,.32,.62,.29,Math.PI)},
+'布拉格電車與公車':G=>{// 電車站：候車亭＋紅白配色的 Tatra 電車
+ bx(G,.44,.02,.14,0x9a958a,0,.1,.18);const gl=new THREE.MeshStandardMaterial({color:0xbfe0f0,transparent:true,opacity:.5});const s=new THREE.Mesh(new THREE.BoxGeometry(.4,.24,.01),gl);s.position.set(0,.23,.12);G.add(s);bx(G,.44,.02,.16,0x3a4a5a,0,.36,.18);bx(G,.12,.1,.01,0xe2001a,.14,.3,.25);
+ const T=new THREE.Group();T.position.set(0,.08,-.12);G.add(T);bx(T,.9,.16,.18,0xe8e0c8,0,.12,0);bx(T,.9,.08,.18,0xc8102e,0,.04+.02,0);bx(T,.8,.06,.185,0x2a3a4a,0,.15,0);bx(T,.92,.03,.16,0xc8102e,0,.215,0);cy(T,.005,.005,.1,4,0x333,0,.28,0);bx(T,.12,.01,.01,0x333,0,.33,0);
+ [-.3,.3].forEach(x=>[-.07,.07].forEach(z=>cy(T,.035,.035,.02,10,0x2a2a2a,x,.0,z)))},
+'布拉格火車與機場':G=>{// 布拉格中央車站（Fanta 大樓）：新藝術風格，中央大拱窗＋兩座塔樓、圓頂
+ const CR=0xf0e0b8,GR=0x5f8a7a;bx(G,1.0,.38,.38,CR,0,.27,0);pwin(G,-.42,.42,8,.3,.191,0);
+ const ar=new THREE.Shape();ar.moveTo(-.2,0);ar.lineTo(.2,0);ar.lineTo(.2,.2);ar.absarc(0,.2,.2,0,Math.PI,false);ar.lineTo(-.2,0);const am=new THREE.Mesh(new THREE.ExtrudeGeometry(ar,{depth:.06,bevelEnabled:false}),M(CR));am.position.set(0,.08,.17);G.add(am);
+ const gw=new THREE.Mesh(new THREE.CircleGeometry(.16,20,0,Math.PI),new THREE.MeshStandardMaterial({color:0x6a9ac0,roughness:.2,metalness:.3,emissive:0x203040}));gw.position.set(0,.36,.231);G.add(gw);bx(G,.32,.2,.01,0x5a7a9a,0,.26,.231);
+ [-.4,.4].forEach(x=>{bx(G,.12,.66,.12,CR,x,.41,.12);cy(G,.07,.07,.08,8,GR,x,.78,.12);DM(G,.07,GR,x,.82,.12);cn(G,.012,.08,6,0xd9b24a,x,.93,.12)});
+ DM(G,.2,GR,0,.46,-.05);bx(G,.6,.02,.06,0xd9b24a,0,.52,.2)}
+};
+// 布拉格餐廳：依實際店面設計；model() 另加縮小的食物圖示看板
+const PRGR={
+'Lokál Dlouhááá':G=>{const H=phouse(G,.5,.42,.4,0xe8dcc0,0xb5473a,0,0);ppl(G,.36,.07,psign('LOKÁL','#1f3a2a','#f2e2b0'),0,.2,.205);[-.15,.15].forEach(x=>{const a=new THREE.Mesh(new THREE.CircleGeometry(.06,10,0,Math.PI),M(0xffe6a0));a.position.set(x,.14,.205);G.add(a)});cy(G,.07,.07,.05,12,0xb8b2a6,.3,.3,.12)},
+'Café Savoy':G=>{bx(G,.62,.46,.44,0xe9d8b8,0,.31,0);bx(G,.64,.03,.46,0xf6eedc,0,.55,0);pwin(G,-.22,.22,4,.42,.221,0);bx(G,.56,.14,.01,0x3a4a3a,0,.16,.221);pwin(G,-.2,.2,3,.17,.225,0);ppl(G,.3,.06,psign('CAFÉ SAVOY','#2a3a2a','#e8c868'),0,.26,.226);pgb(G,.64,.46,.12,0x6a7f9a,0,.555,0)},
+'Café Louvre':G=>{bx(G,.6,.5,.42,0xece0c8,0,.33,0);pwin(G,-.2,.2,4,.24,.211,0);pwin(G,-.2,.2,4,.42,.211,0);ppl(G,.36,.06,psign('CAFÉ LOUVRE','#f6eedc','#8a2a2a'),0,.32,.212);bx(G,.62,.03,.44,0xf6eedc,0,.59,0);pgb(G,.62,.44,.12,0x5f7a72,0,.6,0)},
+'Café Imperial':G=>{bx(G,.62,.48,.42,0xd8c8a0,0,.32,0);const tl=ptx('imptile',64,64,(x,w)=>{x.fillStyle='#c8b080';x.fillRect(0,0,w,w);x.strokeStyle='#8a6a3a';x.lineWidth=2;for(let i=0;i<4;i++){x.strokeRect(i*16+2,2,12,60)}});ppl(G,.6,.2,tl,0,.45,.211);bx(G,.56,.14,.01,0x2a2a2a,0,.16,.211);pwin(G,-.2,.2,3,.17,.215,0);ppl(G,.3,.06,psign('IMPERIAL','#8a1a1a','#f2d070'),0,.29,.214)},
+'Pivovarský dům':G=>{bx(G,.6,.42,.44,0xe2c89a,0,.29,0);pgb(G,.62,.46,.14,0xb5473a,0,.5,0);pwin(G,-.2,.2,3,.38,.221,0);[-.14,.06].forEach(x=>{cy(G,.07,.08,.12,14,0xc8803a,x,.16,.18);DM(G,.07,0xb87030,x,.22,.18)});ppl(G,.36,.06,psign('PIVOVARSKÝ DŮM','#3a2a1a','#f2c060'),0,.3,.222)},
+'U Fleků':G=>{bx(G,.6,.4,.36,0xd8cbb0,0,.28,-.06);pgb(G,.62,.4,.2,0x6a4a3a,0,.48,-.06);const ck=ptx('flek',64,64,(x,w)=>{x.fillStyle='#f4ead0';x.beginPath();x.arc(32,32,30,0,7);x.fill();x.strokeStyle='#2a2a2a';x.lineWidth=3;x.beginPath();x.arc(32,32,28,0,7);x.stroke();x.beginPath();x.moveTo(32,32);x.lineTo(32,12);x.moveTo(32,32);x.lineTo(46,36);x.stroke()});const cm=new THREE.Mesh(new THREE.CircleGeometry(.06,16),new THREE.MeshStandardMaterial({map:ck}));cm.position.set(.2,.3,.125);G.add(cm);bx(G,.02,.02,.06,0x2a2a2a,.2,.38,.1);
+ for(let i=0;i<3;i++){bx(G,.26,.02,.07,0x7a4a2a,-.08,.15,.2+i*.0);}[-.2,0].forEach(x=>{bx(G,.18,.02,.08,0x7a4a2a,x,.15,.24);bx(G,.18,.02,.03,0x5a3a20,x,.1,.3);bx(G,.18,.02,.03,0x5a3a20,x,.1,.18)});ppl(G,.26,.05,psign('U FLEKŮ','#2a1a12','#f2d070'),-.05,.4,.141)},
+'Kolkovna Olympia':G=>{bx(G,.6,.44,.42,0xece4d0,0,.3,0);pwin(G,-.2,.2,4,.42,.211,0);bx(G,.62,.04,.12,0x2f6a3a,0,.22,.26);bx(G,.62,.01,.14,0xf2c230,0,.2,.27);bx(G,.5,.12,.01,0x2a2a2a,0,.14,.211);ppl(G,.36,.06,psign('KOLKOVNA','#2f6a3a','#f2e2b0'),0,.32,.212)},
+'Čestr':G=>{const gl=new THREE.MeshStandardMaterial({color:0x7aa0b8,roughness:.15,metalness:.4});const m=new THREE.Mesh(new THREE.BoxGeometry(.6,.36,.4),gl);m.position.y=.26;G.add(m);bx(G,.62,.03,.42,0x2a2a2a,0,.455,0);for(let i=0;i<5;i++)bx(G,.012,.36,.01,0x2a2a2a,-.24+i*.12,.26,.201);ppl(G,.22,.05,psign('ČESTR','#1a1a1a','#e8574a'),0,.42,.212);pwin(G,-.18,.18,3,.18,.206,0)},
+'Eska':G=>{bx(G,.66,.38,.42,0xa8604a,0,.27,0);for(let i=0;i<4;i++){bx(G,.11,.22,.01,0x2a3a44,-.24+i*.16,.28,.211);bx(G,.12,.012,.012,0x5a3a2a,-.24+i*.16,.28,.215)}[-.2,0,.2].forEach(x=>pgb(G,.22,.42,.12,0x5a5a5a,x,.46,0,Math.PI/2));cy(G,.03,.035,.35,8,0xa8604a,.28,.6,-.12);ppl(G,.2,.05,psign('ESKA','#f6eedc','#2a2a2a'),0,.12,.212)},
+'Hergetova Cihelna':G=>{bx(G,.62,.32,.34,0xb87a5a,0,.24,-.08);pgb(G,.64,.38,.14,0x8a4a32,0,.4,-.08);pwin(G,-.2,.2,4,.26,.091,0);bx(G,.66,.02,.24,0x8a6a4a,0,.1,.2);[-.18,.12].forEach(x=>{cy(G,.006,.006,.2,4,0x5a5a5a,x,.2,.22);cn(G,.12,.06,8,0xf6eedc,x,.31,.22);cy(G,.04,.04,.01,8,0xffffff,x,.15,.22)});ppl(G,.3,.05,psign('CIHELNA','#f6eedc','#6a2a1a'),0,.36,.091)},
+'U Medvídků':G=>{phouse(G,.52,.4,.4,0xc84a3a,0x8a3a2a,0,0);ppl(G,.36,.06,psign('U MEDVÍDKŮ','#2a1a12','#f2d070'),0,.18,.205);const b=ptx('bear',64,64,(x)=>{x.fillStyle='#f2d070';x.beginPath();x.arc(32,32,30,0,7);x.fill();x.fillStyle='#5a3a1a';x.beginPath();x.arc(32,36,16,0,7);x.fill();x.beginPath();x.arc(20,22,7,0,7);x.fill();x.beginPath();x.arc(44,22,7,0,7);x.fill()});const bm=new THREE.Mesh(new THREE.CircleGeometry(.05,14),new THREE.MeshStandardMaterial({map:b}));bm.position.set(.2,.36,.23);G.add(bm);bx(G,.06,.01,.01,0x2a2a2a,.2,.42,.22)},
+'Bake Shop Praha':G=>{bx(G,.5,.36,.36,0xf4ead6,0,.26,0);pgb(G,.52,.38,.12,0xb5473a,0,.44,0);const aw=ptx('awn',64,32,(x,w,h)=>{for(let i=0;i<8;i++){x.fillStyle=i%2?'#ffffff':'#e8574a';x.fillRect(i*8,0,8,h)}});const a=ppl(G,.48,.1,aw,0,.24,.22);a.rotation.x=-.6;bx(G,.4,.12,.01,0x3a2a1a,0,.15,.181);ppl(G,.3,.05,psign('BAKE SHOP','#f4ead6','#c8553d'),0,.34,.182)},
+"Pork's Mostecká":G=>{phouse(G,.4,.38,.36,0xe8d6b0,0xb5473a,0,0);bx(G,.3,.1,.01,0x2a2a2a,0,.14,.185);ppl(G,.3,.05,psign("PORK'S",'#5a1a1a','#f2d070'),0,.27,.186);const k=new THREE.Mesh(new THREE.SphereGeometry(.05,10,8),M(0xb8703a));k.scale.set(1,.8,.8);k.position.set(.22,.3,.24);G.add(k);bx(G,.01,.08,.01,0xf4ead6,.22,.38,.24)},
+'Havelské tržiště（哈維爾市場）':G=>{// 哈維爾市場：紅白條紋遮棚的攤位排成一列
+ const aw=ptx('hav',64,32,(x,w,h)=>{for(let i=0;i<8;i++){x.fillStyle=i%2?'#ffffff':'#c8102e';x.fillRect(i*8,0,8,h)}});
+ for(let r=0;r<2;r++)for(let i=0;i<3;i++){const x=-.33+i*.33,z=-.15+r*.3;bx(G,.28,.08,.18,0x8a6a4a,x,.12,z);[-1,1].forEach(a=>[-1,1].forEach(b=>cy(G,.006,.006,.22,4,0x5a5a5a,x+a*.13,.19,z+b*.08)));const t=ppl(G,.3,.2,aw,x,.3,z);t.rotation.x=-Math.PI/2+.25;for(let k=0;k<4;k++)bx(G,.05,.03,.05,[0xe8574a,0xf2c230,0x6bab5c,0xb07ad0][(k+i)%4],x-.09+k*.06,.18,z)}},
+'Pražská tržnice（Holešovice 市場）':G=>{// 霍萊肖維采市場：舊屠宰場紅磚展館（山牆朝前），前方攤位
+ [-.3,.3].forEach(x=>{bx(G,.42,.3,.5,0xb8704a,x,.23,-.05);pgb(G,.52,.44,.16,0x6a4a3a,x,.38,-.05,Math.PI/2);const f=new THREE.Shape();f.moveTo(-.21,0);f.lineTo(.21,0);f.lineTo(0,.16);f.lineTo(-.21,0);const m=new THREE.Mesh(new THREE.ShapeGeometry(f),M(0xb8704a));m.position.set(x,.38,.201);G.add(m);const c=new THREE.Mesh(new THREE.CircleGeometry(.04,12),M(0xf4ead6));c.position.set(x,.44,.203);G.add(c);bx(G,.14,.16,.01,0x3a2a1a,x,.16,.202);pwin(G,x-.14,x+.14,2,.28,.202,0)});
+ for(let i=0;i<3;i++){bx(G,.16,.06,.1,0x8a6a4a,-.28+i*.28,.11,.33);bx(G,.18,.01,.12,[0x2f8a4a,0xe8574a,0x3f7fc0][i],-.28+i*.28,.24,.33);[-.07,.07].forEach(a=>cy(G,.005,.005,.12,4,0x5a5a5a,-.28+i*.28+a,.18,.33))}}
+};
+Object.assign(PRG3D,PRGR);
+// ==================== 維也納、布達佩斯、布拉提斯拉瓦、CK 小鎮：依實景設計的景點、博物館、餐廳、交通 ====================
+// 共用小工具（面朝 +z、地面 y=.08）
+const Qhip=(G,w,d,h,col,x,y,z)=>{const m=cn(G,.5,h,4,col,x,y+h/2,z,Math.PI/4);m.scale.set(w/.7071,1,d/.7071);return m};
+const Qtree=(G,x,z,s,col)=>{s=s||1;cy(G,.015*s,.02*s,.12*s,5,0x6a4a30,x,.14*s,z);const c=new THREE.Mesh(new THREE.SphereGeometry(.09*s,8,6),M(col||0x5f9a58));c.position.set(x,.08+.2*s,z);G.add(c)};
+const Qfig=(G,x,y,z,col,s)=>{s=s||1;cy(G,.014*s,.022*s,.08*s,6,col,x,y+.04*s,z);const h=new THREE.Mesh(new THREE.SphereGeometry(.016*s,8,6),M(col));h.position.set(x,y+.1*s,z);G.add(h)};
+const Qpal=(G,w,h,d,wall,roof,x,z,o)=>{o=o||{};bx(G,w,h,d,wall,x,.08+h/2,z);bx(G,w+.02,.025,d+.02,o.trim||0xf6f0e2,x,.08+h,z);if(o.roof!=='flat')Qhip(G,w,d,o.rh||.12,roof,x,.08+h+.012,z);const n=o.n||Math.max(2,Math.round(w/.11)),rows=o.rows||Math.max(1,Math.floor(h/.14));for(let r=0;r<rows;r++)pwin(G,x-w/2+w/(n*2),x+w/2-w/(n*2),n,.08+h*(r+.55)/rows,z+d/2+.003,0)};
+const Qawn=(G,w,x,y,z,c1,c2)=>{const t=ptx('awn'+c1+c2,64,32,(c,W,H)=>{for(let i=0;i<8;i++){c.fillStyle=i%2?c2:c1;c.fillRect(i*8,0,8,H)}c.fillStyle=c1;for(let i=0;i<8;i++){c.beginPath();c.arc(i*8+4,H,4,Math.PI,0);c.fill()}});const a=ppl(G,w,.1,t,x,y,z);a.rotation.x=-.75;return a};
+// 店面：一樓玻璃櫥窗＋招牌＋（遮陽篷）＋樓上窗戶
+const Qshop=(G,o)=>{const w=o.w||.6,h=o.h||.46,d=o.d||.42,x=o.x||0,z=o.z||0,f=z+d/2;bx(G,w,h,d,o.wall,x,.08+h/2,z);
+ if(o.roof==='gable')pgb(G,w+.02,d+.04,o.rh||.16,o.rc,x,.08+h,z);else if(o.roof==='mansard'){bx(G,w-.04,.1,d-.04,o.rc,x,.08+h+.05,z);bx(G,w+.02,.02,d+.02,0xf6f0e2,x,.08+h,z)}else if(o.roof==='hip')Qhip(G,w,d,o.rh||.12,o.rc,x,.08+h,z);else bx(G,w+.02,.025,d+.02,o.rc||0xf6f0e2,x,.08+h+.012,z);
+ bx(G,w-.04,.15,.012,o.gw||0x2a3038,x,.165,f+.003);const nw=o.nw||3;for(let i=0;i<nw;i++){const wx=x-w/2+.06+(w-.12)*(i+.5)/nw;const g=new THREE.Mesh(new THREE.PlaneGeometry((w-.16)/nw*.8,.11),S2SHOPM);g.position.set(wx,.165,f+.011);G.add(g)}
+ bx(G,.08,.13,.014,o.door||0x4a3020,x+(o.dx||0),.145,f+.006);
+ if(o.sign)ppl(G,Math.min(w-.06,.5),.055,psign(o.sign[0],o.sign[1],o.sign[2]),x,.27,f+.012);
+ if(o.awn)Qawn(G,w-.04,x,.3,f+.05,o.awn[0],o.awn[1]);
+ const rows=Math.max(0,Math.floor((h-.26)/.12));for(let r=0;r<rows;r++)pwin(G,x-w/2+.08,x+w/2-.08,o.uw||Math.max(2,Math.round(w/.13)),.38+r*.12,f+.004,0)};
+const Qsq=(G,s,h,col,x,z)=>bx(G,s,h,s,col,x,.08+h/2,z);
+const Qtram=(G,id,x,z,ry,s)=>{if(typeof S2vehTram!=='function')return;const t=S2vehTram(id,0)||S2vehBus(id);t.scale.setScalar(s||1.4);t.position.set(x,.08,z);t.rotation.y=ry||0;G.add(t)};
+const Qbus=(G,id,x,z,ry,s)=>{if(typeof S2vehBus!=='function')return;const t=S2vehBus(id);t.scale.setScalar(s||1.4);t.position.set(x,.08,z);t.rotation.y=ry||0;G.add(t)};
+const Qstop=(G,col,x,z)=>{bx(G,.42,.02,.14,0x9a958a,x,.09,z);const gl=new THREE.MeshStandardMaterial({color:0xbfe0f0,transparent:true,opacity:.5});const s=new THREE.Mesh(new THREE.BoxGeometry(.38,.22,.01),gl);s.position.set(x,.21,z-.05);G.add(s);bx(G,.42,.02,.16,0x3a4a5a,x,.33,z);bx(G,.1,.09,.01,col,x+.14,.27,z+.03);cy(G,.008,.008,.32,5,0x5a5a5a,x-.24,.24,z+.05);bx(G,.07,.07,.01,col,x-.24,.42,z+.05)};
+const Qcanv=(k,w,h,fn)=>ptx(k,w,h,fn);
+const Qtile=(k,cs)=>ptx(k,64,64,(x,W)=>{for(let r=0;r<8;r++)for(let c=0;c<8;c++){x.fillStyle=cs[(r+c*2)%cs.length];x.beginPath();x.moveTo(c*8+4,r*8);x.lineTo(c*8+8,r*8+4);x.lineTo(c*8+4,r*8+8);x.lineTo(c*8,r*8+4);x.fill()}});
+// 雙坡屋頂貼上彩色磚紋（聖史蒂芬、馬加什教堂、大市集廳的 Zsolnay 磚）
+const Qtroof=(G,w,d,h,tex,x,y,z,ry)=>{const m=pgb(G,w,d,h,0xffffff,x,y,z,ry);m.material=new THREE.MeshStandardMaterial({map:tex,roughness:.6});return m};
+const Qspire=(G,r,h,col,x,y,z,n)=>cn(G,r,h,n||8,col,x,y+h/2,z);
+const Qonion=(G,r,col,x,y,z)=>{const o=new THREE.Mesh(new THREE.SphereGeometry(r,12,10),M(col));o.scale.y=1.25;o.position.set(x,y+r,z);G.add(o);cn(G,r*.35,r*1.6,8,col,x,y+r*2.3,z);return o};
+const C4={v:{},b:{},k:{},c:{}};
+const Qbkvm=()=>ptx('bkvm',64,64,(x,w)=>{x.fillStyle='#fff';x.fillRect(0,0,w,w);x.fillStyle='#0a4aa8';x.beginPath();x.arc(32,32,28,0,7);x.fill();x.fillStyle='#fff';x.font='bold 36px sans-serif';x.textAlign='center';x.fillText('M',32,45)});
+
+// ---------------- 維也納 ----------------
+Object.assign(C4.v,{
+'市立公園':G=>{cy(G,.46,.48,.02,20,0x6aa456,0,.09,0);const p=new THREE.Mesh(new THREE.CircleGeometry(.16,18),new THREE.MeshStandardMaterial({color:0x6cb0d8,roughness:.2}));p.rotation.x=-Math.PI/2;p.position.set(.18,.105,.12);G.add(p);
+ // 小約翰・史特勞斯金色雕像，背後是白色大理石拱門
+ const W=0xf4f0e8;bx(G,.36,.05,.08,W,-.12,.12,-.12);[-.26,.02].forEach(x=>bx(G,.05,.3,.07,W,x,.27,-.14));const ar=new THREE.Mesh(new THREE.TorusGeometry(.14,.025,6,16,Math.PI),M(W));ar.position.set(-.12,.42,-.14);G.add(ar);
+ const S=new THREE.Group();S.position.set(-.12,.145,-.1);G.add(S);const gold=M(0xe8b830,0xe8b830);const b=new THREE.Mesh(new THREE.CylinderGeometry(.02,.03,.13,8),gold);b.position.y=.065;S.add(b);const h=new THREE.Mesh(new THREE.SphereGeometry(.022,8,6),gold);h.position.y=.15;S.add(h);const vl=new THREE.Mesh(new THREE.BoxGeometry(.06,.016,.02),gold);vl.position.set(.03,.12,.02);vl.rotation.z=.4;S.add(vl);
+ [[-.35,.25],[.35,-.25],[.32,.3],[-.35,-.3],[0,.32]].forEach(([x,z],i)=>Qtree(G,x,z,1.1,[0x5f9a58,0x6fae5a,0x4f8a4a][i%3]))},
+'卡倫山':G=>{// 卡倫山：綠色山丘、葡萄園、聖約瑟夫教堂與 ORF 紅白發射塔
+ const hill=new THREE.Mesh(new THREE.SphereGeometry(.46,18,8,0,6.283,0,1.2),M(0x6aa456));hill.scale.y=.45;hill.position.y=.06;G.add(hill);
+ const vy=ptx('vine',64,64,(x,W)=>{x.fillStyle='#8aa856';x.fillRect(0,0,W,W);x.strokeStyle='#4f7a30';x.lineWidth=3;for(let i=0;i<8;i++){x.beginPath();x.moveTo(0,i*8+4);x.lineTo(W,i*8+4);x.stroke()}});const vm=new THREE.Mesh(new THREE.PlaneGeometry(.5,.24),new THREE.MeshStandardMaterial({map:vy}));vm.rotation.x=-1.05;vm.position.set(0,.16,.3);G.add(vm);
+ bx(G,.22,.14,.16,0xf2e2b0,-.08,.31,-.02);pgb(G,.18,.24,.08,0xb5473a,-.08,.38,-.02,Math.PI/2);Qsq(G,.07,.36,0xf2e2b0,-.08,.06).position.y=.38;cn(G,.06,.08,8,0x5f8a7a,-.08,.6,.06);
+ const T=new THREE.Group();T.position.set(.2,.24,-.12);G.add(T);for(let i=0;i<6;i++){const c=new THREE.Mesh(new THREE.CylinderGeometry(.018-i*.002,.02-i*.002,.12,6),M(i%2?0xffffff:0xd32a2a));c.position.y=.06+i*.12;T.add(c)}},
+'嘉布遣會地下墓室':G=>{// 嘉布遣會教堂：樸素的赭黃立面、三角山牆、入口上方的壁畫，旁邊是通往皇室墓室的入口
+ const W=0xe8c88a;bx(G,.52,.4,.36,W,0,.28,0);const f=new THREE.Shape();f.moveTo(-.26,0);f.lineTo(.26,0);f.lineTo(0,.18);f.lineTo(-.26,0);const gm=new THREE.Mesh(new THREE.ShapeGeometry(f),M(W));gm.position.set(0,.48,.181);G.add(gm);pgb(G,.38,.54,.18,0x8a6a4a,0,.48,0,Math.PI/2);
+ const fr=ptx('kapfr',64,48,(x,w,h)=>{x.fillStyle='#d8c090';x.fillRect(0,0,w,h);x.fillStyle='#6a8ab8';x.fillRect(6,6,w-12,h-12);x.fillStyle='#f2e2b0';x.beginPath();x.arc(w/2,h/2,9,0,7);x.fill();x.fillStyle='#a04a3a';x.fillRect(w/2-10,h/2+6,20,10)});ppl(G,.2,.15,fr,0,.38,.182);
+ const a=new THREE.Mesh(new THREE.CircleGeometry(.06,12,0,Math.PI),M(0x3a2a1a));a.position.set(0,.22,.182);G.add(a);bx(G,.12,.14,.01,0x3a2a1a,0,.15,.182);
+ bx(G,.2,.02,.12,0x7a7670,.3,.09,.18);bx(G,.12,.1,.01,0x1a1a1a,.3,.14,.13);ppl(G,.18,.04,psign('KAISERGRUFT','#2a2a2a','#e8c060'),.3,.23,.135)},
+'納旭市場':G=>{// 納旭市場：兩排綠色金屬屋頂攤位，後方是華格納設計的馬約利卡大樓（玫瑰花磁磚立面）
+ const mj=ptx('majolika',128,96,(x,w,h)=>{x.fillStyle='#f4ecd8';x.fillRect(0,0,w,h);for(let i=0;i<40;i++){const cx=(i*29)%w,cy=20+(i*17)%(h-20);x.fillStyle=['#d8506a','#e88a9a','#3f8a4a','#c8304a'][i%4];x.beginPath();x.arc(cx,cy,5+(i%3)*2,0,7);x.fill()}x.fillStyle='#2a3a44';for(let r=0;r<4;r++)for(let c=0;c<6;c++)x.fillRect(8+c*20,10+r*22,8,12)});
+ bx(G,.9,.44,.14,0xf4ecd8,0,.3,-.3);ppl(G,.88,.42,mj,0,.3,-.229);bx(G,.92,.03,.16,0x5a8a6a,0,.53,-.3);
+ for(let r=0;r<2;r++)for(let i=0;i<4;i++){const x=-.36+i*.24,z=-.04+r*.26;bx(G,.2,.14,.16,0xd8d0bc,x,.15,z);const rf=bx(G,.23,.02,.2,0x4f8a6a,x,.24,z);rf.rotation.z=(i%2?.08:-.08);for(let k=0;k<3;k++)bx(G,.05,.035,.05,[0xe8574a,0xf2c230,0x6bab5c,0xff8a3a][(k+i+r)%4],x-.06+k*.06,.1,z+.1)}},
+'Figlmüller Wollzeile':G=>{Qshop(G,{w:.56,h:.5,d:.42,wall:0xece0c4,roof:'hip',rc:0x8a5a3a,sign:['FIGLMÜLLER','#8a1a1a','#f6e6c0'],door:0x3a2a1a,nw:2});[-.22,.22].forEach(x=>{bx(G,.03,.05,.03,0x2a2a2a,x,.3,.23);bx(G,.022,.035,.022,0xffd070,x,.27,.23)})},
+'Café Central':G=>{// Ferstel 宮：新文藝復興，一樓高大圓拱窗
+ const W=0xe0d0b0;bx(G,.66,.56,.46,W,0,.36,0);bx(G,.68,.03,.48,0xf2e8d0,0,.64,0);Qhip(G,.66,.46,.1,0x6a7a80,0,.655,0);
+ for(let i=0;i<4;i++){const x=-.24+i*.16;bx(G,.1,.13,.01,0x2a2a2a,x,.15,.231);const a=new THREE.Mesh(new THREE.CircleGeometry(.05,12,0,Math.PI),S2SHOPM);a.position.set(x,.215,.232);G.add(a);const g=new THREE.Mesh(new THREE.PlaneGeometry(.08,.11),S2SHOPM);g.position.set(x,.155,.233);G.add(g)}
+ pwin(G,-.24,.24,4,.38,.232,0);pwin(G,-.24,.24,4,.52,.232,0);ppl(G,.4,.05,psign('CAFÉ CENTRAL','#1f3a2a','#e8c060'),0,.285,.234)},
+'Plachutta Wollzeile':G=>Qshop(G,{w:.6,h:.48,d:.42,wall:0xf2e6c8,roof:'hip',rc:0x6a7a80,sign:['PLACHUTTA','#f6f0e0','#2f5a3a'],awn:['#2f6a3a','#2f6a3a'],door:0x2f3a2a}),
+'Zum Schwarzen Kameel':G=>{Qshop(G,{w:.54,h:.48,d:.4,wall:0xe8dcc0,roof:'hip',rc:0x6a6a70,sign:['ZUM SCHWARZEN KAMEEL','#1a2a22','#d9b24a'],gw:0x1a2a22,door:0x1a2a22,nw:2});
+ const c=ptx('camel',64,64,(x)=>{x.fillStyle='#d9b24a';x.beginPath();x.arc(32,32,30,0,7);x.fill();x.fillStyle='#1a1a1a';x.beginPath();x.ellipse(32,36,16,9,0,0,7);x.fill();x.beginPath();x.arc(26,26,6,0,7);x.fill();x.beginPath();x.arc(38,26,6,0,7);x.fill();x.fillRect(44,20,4,14);x.beginPath();x.arc(48,18,4,0,7);x.fill();[22,28,36,42].forEach(a=>x.fillRect(a,40,3,12))});const m=new THREE.Mesh(new THREE.CircleGeometry(.05,14),new THREE.MeshStandardMaterial({map:c}));m.position.set(.2,.36,.212);G.add(m)},
+'Café Sacher':G=>{// 薩赫飯店：奶油色立面、紅色遮陽篷與金字招牌
+ Qpal(G,.68,.5,.42,0xf0e2c0,0x5a6a70,0,-.02,{n:5,rows:3});bx(G,.6,.12,.012,0x3a1a1a,0,.15,.193);Qawn(G,.62,0,.25,.24,'#b0182a','#b0182a');ppl(G,.36,.05,psign('HOTEL SACHER','#b0182a','#f2d070'),0,.32,.195);[-.3,.3].forEach(x=>{cy(G,.004,.004,.14,4,0x8a8a8a,x,.48,.22);bx(G,.003,.05,.07,0xb0182a,x,.52,.25)})},
+'Café Demel':G=>{Qshop(G,{w:.54,h:.5,d:.42,wall:0xe6d8b8,roof:'hip',rc:0x6a6a70,sign:['DEMEL','#3a2214','#e8c060'],gw:0x3a2214,door:0x3a2214,nw:2});for(let i=0;i<3;i++){const c=new THREE.Mesh(new THREE.CylinderGeometry(.025,.025,.03,10),M([0x6a3a1a,0xf4e0c0,0xe8a0b0][i]));c.position.set(-.16+i*.04,.12,.2);G.add(c)}},
+'Café Landtmann':G=>{// 環城大道旁的老咖啡館：前方玻璃冬季花園與紅色遮陽篷
+ Qpal(G,.66,.48,.3,0xe8dcc0,0x5a6a70,0,-.08,{n:5,rows:3});const gl=new THREE.MeshStandardMaterial({color:0xbfe0f0,transparent:true,opacity:.45,roughness:.1});const pv=new THREE.Mesh(new THREE.BoxGeometry(.6,.16,.16),gl);pv.position.set(0,.16,.16);G.add(pv);bx(G,.62,.02,.18,0x8a1a1a,0,.25,.16);for(let i=0;i<6;i++)cy(G,.006,.006,.16,4,0x5a5a5a,-.28+i*.112,.16,.24);ppl(G,.36,.05,psign('LANDTMANN','#8a1a1a','#f6e6c0'),0,.3,.072);for(let i=0;i<3;i++){cy(G,.03,.03,.005,8,0xffffff,-.18+i*.18,.14,.16)}},
+'Café Sperl':G=>{Qshop(G,{w:.6,h:.46,d:.44,wall:0xe8e0c8,roof:'hip',rc:0x6a6a70,sign:['CAFÉ SPERL','#2f5a3a','#f2e2b0'],gw:0x2f4a3a,door:0x2f4a3a,nw:4})},
+'Neni am Naschmarkt':G=>{// 市場攤位改建的餐廳：木頭與玻璃小屋＋綠色市場屋頂
+ bx(G,.56,.24,.36,0xb8885a,0,.2,0);const gl=new THREE.MeshStandardMaterial({color:0xbfe0f0,transparent:true,opacity:.5});const g=new THREE.Mesh(new THREE.BoxGeometry(.5,.16,.01),gl);g.position.set(0,.2,.185);G.add(g);const rf=bx(G,.62,.03,.42,0x4f8a6a,0,.34,0);rf.rotation.x=.08;ppl(G,.2,.05,psign('NENI','#1a1a1a','#f2c230'),0,.3,.19);for(let i=0;i<3;i++){bx(G,.08,.02,.08,0xd8c8a0,-.18+i*.18,.14,.3);cy(G,.004,.004,.06,4,0x5a5a5a,-.18+i*.18,.11,.3)}},
+'Meinl am Graben':G=>{// 格拉本大街轉角的美食百貨：大面玻璃與紅字招牌
+ bx(G,.62,.5,.44,0xf0ece2,0,.33,0);const gl=new THREE.MeshStandardMaterial({color:0x8ab0c8,roughness:.15,metalness:.3});[.16,.33,.48].forEach(y=>{const g=new THREE.Mesh(new THREE.BoxGeometry(.58,.1,.01),gl);g.position.set(0,y,.222);G.add(g)});ppl(G,.4,.05,psign('JULIUS MEINL','#ffffff','#c8102e'),0,.245,.229);bx(G,.64,.02,.46,0xc8c4b8,0,.585,0)},
+'Trzesniewski':G=>{Qshop(G,{w:.42,h:.44,d:.36,wall:0xe8dcc0,roof:'hip',rc:0x6a6a70,sign:['TRZESNIEWSKI','#f2c230','#2a2a2a'],door:0x5a3a22,nw:2});for(let i=0;i<4;i++)bx(G,.05,.012,.03,[0xf2c230,0xe8574a,0x6bab5c,0xf4e0c0][i],-.12+i*.06,.14,.2)},
+'Würstelstand Bitzinger':G=>{// 阿爾貝蒂娜廣場的香腸攤：方形小亭、深色招牌、吧台與高腳桌
+ bx(G,.36,.2,.26,0x2f3a44,0,.18,0);bx(G,.44,.03,.34,0x1a1a1a,0,.3,0);bx(G,.36,.02,.06,0x8a6a4a,0,.17,.16);ppl(G,.32,.05,psign('BITZINGER','#1a1a1a','#f2c230'),0,.25,.132);const gl=new THREE.Mesh(new THREE.PlaneGeometry(.3,.06),S2SHOPM);gl.position.set(0,.22,.131);G.add(gl);[-.3,.3].forEach(x=>{cy(G,.008,.008,.12,5,0x5a5a5a,x,.14,.22);cy(G,.05,.05,.01,10,0xd8d0c0,x,.2,.22)});bx(G,.9,.22,.08,0xd8d0c0,0,.19,-.36)},
+'維也納地鐵':G=>{// U-Bahn 入口：往下的樓梯、藍底白字 U 立方標誌
+ bx(G,.5,.02,.7,0x7a7670,0,.09,0);for(let i=0;i<6;i++)bx(G,.34,.03,.08,0x9a958a,0,.085-i*.005,-.25+i*.09);[-1,1].forEach(s=>bx(G,.04,.12,.7,0xb8b2a6,s*.21,.14,0));const u=ptx('ubahn',64,64,(x,w)=>{x.fillStyle='#1a5aa8';x.fillRect(0,0,w,w);x.fillStyle='#fff';x.font='bold 48px sans-serif';x.textAlign='center';x.fillText('U',32,50)});cy(G,.012,.012,.5,6,0x5a5a5a,.3,.33,.3);const c=new THREE.Mesh(new THREE.BoxGeometry(.12,.12,.12),new THREE.MeshStandardMaterial({map:u}));c.position.set(.3,.64,.3);G.add(c)},
+'維也納電車與公車':G=>{Qstop(G,0xe2001a,0,.22);Qtram(G,'v',0,-.12,0,1.3)},
+'維也納火車與機場':G=>{// 維也納中央車站：菱形摺板屋頂（鑽石屋頂）、玻璃入口與 ÖBB 紅色標誌
+ bx(G,1.0,.26,.46,0xdcdcd8,0,.21,0);const gl=new THREE.MeshStandardMaterial({color:0x8ab8d8,roughness:.1,metalness:.3});const g=new THREE.Mesh(new THREE.BoxGeometry(.7,.18,.01),gl);g.position.set(0,.19,.232);G.add(g);
+ for(let i=0;i<5;i++){const r=new THREE.Mesh(new THREE.OctahedronGeometry(.13,0),M(0xe8e8e4));r.scale.set(1.3,.35,1.3);r.position.set(-.4+i*.2,.38,0);G.add(r)}
+ const ob=ptx('obb',64,32,(x,w,h)=>{x.fillStyle='#e2001a';x.fillRect(0,0,w,h);x.fillStyle='#fff';x.font='bold 22px sans-serif';x.textAlign='center';x.fillText('ÖBB',w/2,h-8)});ppl(G,.16,.08,ob,.36,.3,.233);Qsq(G,.1,.62,0xb8b8b4,-.42,.16).position.y=.39;const ck=new THREE.Mesh(new THREE.CircleGeometry(.035,14),M(0xffffff));ck.position.set(-.42,.6,.211);G.add(ck)}
+});
+
+// ---------------- 布達佩斯 ----------------
+/* [Claude] 夜間投光：把指定牆色的零件換成會在夜間發出暖光的材質（隨 S2night 漸亮） */
+const NFL=(G,cols,em)=>{G.traverse(o=>{if(!o.isMesh||!o.material||!o.material.color||o.material===S2WINM)return;if(cols.includes(o.material.color.getHex())){o.material=o.material.clone();o.material.emissive=new THREE.Color(em);o.material.emissiveIntensity=0;if(typeof S2N!=='undefined')S2N.fac.push(o.material)}})};
+const NWIN=(G,x,y,z,ry,w,h)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(w||.05,h||.075),S2WINM);m.position.set(x,y,z);m.rotation.y=ry||0;G.add(m);return m};
+Object.assign(C4.b,{
+'國會大廈':G0=>{// 國會大廈：沿河的白色新哥德式長立面、紅色屋頂、中央大圓頂與尖頂、成排小尖塔
+ /* [Claude] 整棟轉 180°：主立面（含河岸堤道）朝多瑙河；兩面立面都有兩排窗、夜間點燈並有金色投光（實景夜景） */
+ const G=new THREE.Group();G.rotation.y=Math.PI;G0.add(G);
+ const W=0xf2ecdc,R=0xb5473a;bx(G,1.3,.26,.36,W,0,.21,0);Qtroof(G,1.32,.38,.12,Qtile('hupar',['#b5473a','#a03a30','#c85a48']),0,.34,0);
+ for(let i=0;i<17;i++){const x=-.6+i*.075;if(Math.abs(x)<.13)continue;[.15,.26].forEach(y=>{NWIN(G,x,y,.181,0);NWIN(G,x,y,-.181,Math.PI)})}
+ [-1,1].forEach(sx=>[.15,.26].forEach(y=>[-.09,0,.09].forEach(z=>NWIN(G,sx*.651,y,z,sx*Math.PI/2))));
+ for(let i=0;i<14;i++){const x=-.62+i*.095;cn(G,.018,.1,6,W,x,.39,.17);cn(G,.018,.1,6,W,x,.39,-.17)}
+ [-.42,.42].forEach(x=>{bx(G,.16,.36,.3,W,x,.26,0);[-.06,.06].forEach(dx=>{cy(G,.02,.02,.22,6,W,x+dx,.55,.12);cn(G,.025,.12,6,R,x+dx,.72,.12)})});
+ {const pt=bx(G,.24,.3,.06,W,0,.23,.2);NWIN(G,0,.17,.231,0,.1,.12);[-.07,.07].forEach(x=>NWIN(G,x,.3,.231,0,.04,.07))}/* 中央入口門廊（河側） */
+ cy(G,.15,.17,.18,16,W,0,.44,0);for(let i=0;i<10;i++){const a=i/10*6.283;NWIN(G,Math.sin(a)*.171,.44,Math.cos(a)*.171,a,.04,.08)}const dm=new THREE.Mesh(new THREE.SphereGeometry(.16,16,10,0,6.283,0,1.5708),M(R));dm.scale.y=1.4;dm.position.set(0,.53,0);G.add(dm);for(let i=0;i<12;i++){const a=i/12*6.283;cy(G,.008,.008,.18,4,W,Math.cos(a)*.155,.44,Math.sin(a)*.155)}cn(G,.03,.3,8,W,0,.89,0);
+ bx(G,1.4,.03,.08,0x9a948a,0,.095,.28);NFL(G,[W],0x7a5622)},
+'漁夫堡':G=>{// 漁夫堡：白色新羅馬式拱廊平台與七座錐頂小塔
+ const W=0xf4f0e6;bx(G,1.1,.12,.18,W,0,.14,.12);for(let i=0;i<10;i++){const a=new THREE.Mesh(new THREE.CircleGeometry(.035,10,0,Math.PI),M(0x5a5248));a.position.set(-.47+i*.105,.14,.211);G.add(a);bx(G,.05,.05,.01,0x5a5248,-.47+i*.105,.115,.211)}
+ bx(G,1.1,.02,.2,W,0,.21,.12);for(let i=0;i<22;i++)bx(G,.025,.03,.02,W,-.53+i*.05,.235,.21);
+ [[-.5,.12,.4],[-.32,0,.5],[-.16,.12,.45],[0,0,.62],[.16,.12,.45],[.32,0,.5],[.5,.12,.4]].forEach(([x,z,h])=>{cy(G,.06,.065,h,10,W,x,.08+h/2,z);cn(G,.085,.18,10,0x9a8f80,x,.08+h+.09,z);for(let k=0;k<4;k++){const a=new THREE.Mesh(new THREE.PlaneGeometry(.03,.06),M(0x3a3430));const an=k/4*6.283;a.position.set(x+Math.sin(an)*.062,.08+h-.08,z+Math.cos(an)*.062);a.rotation.y=an;G.add(a)}});NFL(G,[W],0x6a5224);NFL(G,[0x5a5248],0x9a7030)},
+'塞切尼溫泉':G=>{// 塞切尼溫泉：黃色新巴洛克建築、綠色圓頂，中庭藍色露天池冒著熱氣
+ const Y=0xf2cc6a;bx(G,1.0,.26,.16,Y,0,.21,-.32);bx(G,.16,.26,.6,Y,-.42,.21,0);bx(G,.16,.26,.6,Y,.42,.21,0);pwin(G,-.4,.4,8,.24,-.239,0);
+ cy(G,.11,.12,.14,14,Y,0,.41,-.32);DM(G,.12,0x5f9a7a,0,.48,-.32);cn(G,.02,.08,6,0xd9b24a,0,.64,-.32);
+ const pool=new THREE.Mesh(new THREE.BoxGeometry(.6,.03,.4),new THREE.MeshStandardMaterial({color:0x3fb0d8,roughness:.15,emissive:0x0a3040}));pool.position.set(0,.1,.06);G.add(pool);bx(G,.66,.02,.46,0xe8e0d0,0,.085,.06);
+ for(let i=0;i<5;i++){const s=new THREE.Mesh(new THREE.SphereGeometry(.05,8,6),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.35}));s.position.set(-.2+i*.1,.17+(i%2)*.04,.06);G.add(s)}for(let i=0;i<4;i++)Qfig(G,-.15+i*.1,.09,.0+(i%2)*.12,0xe8a080,.8)},
+'恐怖之屋':G=>{// 恐怖之屋：安德拉什大街的灰色建築，屋頂黑色外框懸挑，鏤空「TERROR」字樣
+ bx(G,.6,.52,.42,0x9a9a98,0,.34,0);pwin(G,-.22,.22,5,.22,.211,0);pwin(G,-.22,.22,5,.36,.211,0);pwin(G,-.22,.22,5,.5,.211,0);
+ const K=0x1a1a1a;bx(G,.72,.05,.54,K,0,.64,0);[-1,1].forEach(s=>bx(G,.05,.2,.54,K,s*.34,.53,0));const t=ptx('terror',128,32,(x,w,h)=>{x.clearRect(0,0,w,h);x.fillStyle='#1a1a1a';x.fillRect(0,0,w,h);x.fillStyle='#cfd2d6';x.font='bold 24px sans-serif';x.textAlign='center';x.fillText('TERROR',w/2,h-6)});const tp=ppl(G,.66,.1,t,0,.6,.272);tp.rotation.x=-.2},
+'匈牙利國家博物館':G=>{// 國家博物館：新古典主義，八根科林斯柱門廊、三角楣、寬階梯
+ const W=0xe8dcc0,WH=0xf6f0e2;bx(G,1.1,.36,.4,W,0,.26,-.04);Qhip(G,1.1,.4,.1,0x7a8a80,0,.44,-.04);pwin(G,-.5,-.25,3,.28,.161,0);pwin(G,.25,.5,3,.28,.161,0);
+ for(let i=0;i<8;i++)cy(G,.02,.022,.3,10,WH,-.21+i*.06,.25,.22);bx(G,.5,.04,.12,WH,0,.42,.2);const s=new THREE.Shape();s.moveTo(-.25,0);s.lineTo(.25,0);s.lineTo(0,.1);s.lineTo(-.25,0);const pm=new THREE.Mesh(new THREE.ExtrudeGeometry(s,{depth:.08,bevelEnabled:false}),M(WH));pm.position.set(0,.44,.17);G.add(pm);for(let i=0;i<4;i++)bx(G,.6-i*.04,.02,.05,0xd8ceb8,0,.09+i*.02,.4-i*.04)},
+'大市集廳':G=>{// 中央市場：紅磚大廳、Zsolnay 彩色磁磚屋頂、中央大拱門與兩側小塔
+ const BR=0xb8604a;bx(G,1.0,.36,.5,BR,0,.26,0);Qtroof(G,1.02,.52,.24,Qtile('zsol',['#2f7a5a','#e8c040','#b5473a','#f2e2b0']),0,.44,0);
+ const ar=new THREE.Shape();ar.moveTo(-.16,0);ar.lineTo(.16,0);ar.lineTo(.16,.18);ar.absarc(0,.18,.16,0,Math.PI,false);ar.lineTo(-.16,0);const am=new THREE.Mesh(new THREE.ShapeGeometry(ar),M(0x3a2a20));am.position.set(0,.08,.252);G.add(am);const gw=new THREE.Mesh(new THREE.CircleGeometry(.12,16,0,Math.PI),S2SHOPM);gw.position.set(0,.27,.253);G.add(gw);
+ [-.42,.42].forEach(x=>{Qsq(G,.12,.5,BR,x,.2);Qtroof(G,.14,.14,.14,Qtile('zsol',['#2f7a5a','#e8c040','#b5473a','#f2e2b0']),x,.58,.2)});pwin(G,-.34,-.2,2,.3,.251,0);pwin(G,.2,.34,2,.3,.251,0)},
+'Menza':G=>{Qshop(G,{w:.62,h:.46,d:.4,wall:0xe0d4bc,roof:'flat',sign:['MENZA','#e8701a','#ffffff'],gw:0x3a2a1a,nw:4});for(let i=0;i<3;i++){bx(G,.1,.01,.08,0xd8c8a0,-.2+i*.2,.14,.32);cy(G,.004,.004,.06,4,0x5a5a5a,-.2+i*.2,.11,.32);cy(G,.004,.004,.16,4,0x5a5a5a,-.2+i*.2,.17,.36);cn(G,.08,.04,8,0xe8701a,-.2+i*.2,.26,.36)}},
+'英雄廣場':G=>{// 英雄廣場：千年紀念柱頂端是天使加百列，背後兩道半圓柱廊與雕像
+ bx(G,1.1,.012,.9,0xd8d0c0,0,.086,0);bx(G,.12,.12,.12,0xd8d0c0,0,.15,0);cy(G,.035,.04,.86,12,0xe8e2d4,0,.64,0);const gold=M(0x3f6a5a);const ang=new THREE.Group();ang.position.set(0,1.07,0);G.add(ang);Qfig(ang,0,0,0,0x3f6a5a,1.2);[-1,1].forEach(s=>{const w=new THREE.Mesh(new THREE.BoxGeometry(.07,.005,.03),gold);w.position.set(s*.04,.1,0);w.rotation.z=s*.5;ang.add(w)});
+ [-1,1].forEach(s=>{for(let i=0;i<7;i++){const a=s*(.3+i*.17),x=Math.sin(a)*.42,z=-Math.cos(a)*.32-.05;cy(G,.016,.016,.26,8,0xe8e2d4,x,.21,z);Qfig(G,x,.08,z+.03,0x4a6a5a,.9)}bx(G,.26,.04,.06,0xe8e2d4,s*.36,.36,-.36);const ch=new THREE.Group();ch.position.set(s*.47,.38,-.18);G.add(ch);bx(ch,.08,.04,.04,0x3f6a5a,0,.02,0);Qfig(ch,0,.03,0,0x3f6a5a,.9)})},
+'聖伊什特萬大教堂':G=>{// 聖伊什特萬聖殿：新古典主義大圓頂、正面雙鐘樓與柱廊
+ const W=0xece2cc,GR=0x5a6a64;bx(G,.66,.36,.52,W,0,.26,-.04);Qhip(G,.66,.52,.1,GR,0,.44,-.04);for(let i=0;i<6;i++)cy(G,.018,.02,.26,8,0xf6f0e2,-.15+i*.06,.21,.24);const s=new THREE.Shape();s.moveTo(-.2,0);s.lineTo(.2,0);s.lineTo(0,.09);s.lineTo(-.2,0);const pm=new THREE.Mesh(new THREE.ExtrudeGeometry(s,{depth:.06,bevelEnabled:false}),M(0xf6f0e2));pm.position.set(0,.34,.2);G.add(pm);
+ [-.26,.26].forEach(x=>{Qsq(G,.13,.56,W,x,.16);cy(G,.06,.065,.1,8,W,x,.69,.16);DM(G,.065,GR,x,.74,.16);cn(G,.015,.08,6,0xd9b24a,x,.84,.16)});
+ cy(G,.18,.2,.2,16,W,0,.56,-.1);for(let i=0;i<12;i++){const a=i/12*6.283;cy(G,.01,.01,.18,4,0xf6f0e2,Math.cos(a)*.19,.56,-.1+Math.sin(a)*.19)}const dm=new THREE.Mesh(new THREE.SphereGeometry(.19,16,10,0,6.283,0,1.5708),M(GR));dm.scale.y=1.15;dm.position.set(0,.66,-.1);G.add(dm);cy(G,.04,.045,.08,8,W,0,.9,-.1);cn(G,.04,.1,8,GR,0,.99,-.1);bx(G,.008,.06,.008,0xd9b24a,0,1.07,-.1)},
+'布達城堡':G=>{// 布達皇宮：山丘上的巴洛克長宮殿、中央綠色圓頂、前方城牆平台
+ const W=0xd8cdb4,GR=0x5f8a7a;const hill=new THREE.Mesh(new THREE.BoxGeometry(1.2,.12,.6),M(0x8a7a60));hill.position.set(0,.14,0);G.add(hill);bx(G,1.2,.04,.06,0xb8ac94,0,.22,.3);
+ bx(G,1.1,.3,.34,W,0,.35,-.05);Qhip(G,1.1,.34,.1,0x6a7a74,0,.5,-.05);pwin(G,-.5,.5,11,.3,.121,0);pwin(G,-.5,.5,11,.42,.121,0);
+ bx(G,.26,.36,.38,W,0,.38,-.03);for(let i=0;i<6;i++)cy(G,.015,.015,.22,6,0xf2ecdc,-.1+i*.04,.37,.17);cy(G,.13,.14,.14,16,W,0,.63,-.05);const dm=new THREE.Mesh(new THREE.SphereGeometry(.14,16,10,0,6.283,0,1.5708),M(GR));dm.scale.y=1.3;dm.position.set(0,.7,-.05);G.add(dm);cy(G,.025,.03,.06,8,GR,0,.9,-.05);cn(G,.02,.08,6,0xd9b24a,0,.97,-.05);NFL(G,[W],0x6a5224)},
+'馬加什教堂':G=>{// 馬加什教堂：哥德式白色尖塔、Zsolnay 菱形彩磚屋頂
+ const W=0xf0eadc;bx(G,.36,.34,.62,W,0,.25,-.04);Qtroof(G,.66,.38,.24,Qtile('matyas',['#e8c040','#3f8a5a','#b5473a','#2a5a8a','#f2e2b0']),0,.42,-.04,Math.PI/2);
+ Qsq(G,.15,.62,W,.22,.2);for(let k=0;k<3;k++)bx(G,.16,.015,.16,0xd8d0c0,.22,.25+k*.2,.2);const sp=Qspire(G,.11,.42,W,.22,.7,.2,8);[-1,1].forEach(a=>[-1,1].forEach(b=>Qspire(G,.02,.12,W,.22+a*.065,.7,.2+b*.065,6)));cn(G,.012,.06,6,0xd9b24a,.22,1.15,.2);
+ const rw=new THREE.Mesh(new THREE.CircleGeometry(.06,16),M(0x3a5a8a,0x3a5a8a));rw.position.set(-.06,.32,.271);G.add(rw);const a=new THREE.Mesh(new THREE.CircleGeometry(.05,12,0,Math.PI),M(0x3a2a1a));a.position.set(-.06,.18,.271);G.add(a);bx(G,.1,.1,.01,0x3a2a1a,-.06,.13,.271);Qsq(G,.09,.36,W,-.2,.22)},
+'蓋勒特山':G=>{// 蓋勒特山：岩石山丘、城塞城牆，頂端是手捧棕櫚葉的自由女神像
+ const hill=new THREE.Mesh(new THREE.ConeGeometry(.48,.36,14),M(0x6a8a50));hill.position.y=.26;hill.scale.y=1;G.add(hill);const ct=new THREE.Mesh(new THREE.BoxGeometry(.5,.08,.22),M(0x9a8e7a));ct.position.set(0,.4,-.06);G.add(ct);
+ bx(G,.08,.24,.06,0xd8d0c0,0,.5,.06);const L=new THREE.Group();L.position.set(0,.62,.06);G.add(L);const bz=M(0x4a6a5a);const b=new THREE.Mesh(new THREE.CylinderGeometry(.018,.03,.16,8),bz);b.position.y=.08;L.add(b);const h=new THREE.Mesh(new THREE.SphereGeometry(.018,8,6),bz);h.position.y=.18;L.add(h);const pl=new THREE.Mesh(new THREE.BoxGeometry(.14,.008,.03),bz);pl.position.y=.25;L.add(pl);[-1,1].forEach(s=>{const ar=new THREE.Mesh(new THREE.BoxGeometry(.01,.08,.01),bz);ar.position.set(s*.04,.21,0);ar.rotation.z=-s*.4;L.add(ar)});
+ [[-.3,.2],[.3,.22],[-.2,-.3],[.25,-.28]].forEach(([x,z])=>Qtree(G,x,z,.9))},
+'多瑙河畔的鞋':G=>{// 多瑙河畔的鞋：河岸石堤邊緣排成一列的六十雙鐵鞋
+ bx(G,1.1,.04,.4,0x9a948a,0,.1,0);bx(G,1.1,.06,.08,0x7a746a,0,.13,.2);for(let i=0;i<24;i++){const x=-.5+i*.044,s=new THREE.Mesh(new THREE.BoxGeometry(.025,.015,.045),M(0x5a4a3a));s.position.set(x,.168,.19+((i*7)%3-1)*.01);s.rotation.y=((i*11)%5-2)*.2;G.add(s)}
+ const p=new THREE.Mesh(new THREE.PlaneGeometry(1.1,.2),new THREE.MeshStandardMaterial({color:0x5a9ac8,roughness:.2}));p.rotation.x=-Math.PI/2;p.position.set(0,.09,.32);G.add(p);bx(G,.2,.06,.02,0x6a6a62,-.35,.15,-.12)},
+'多哈尼街猶太會堂':G=>{// 多哈尼街會堂：摩爾復興式，紅黃磚條紋立面、兩座洋蔥頂塔樓、玫瑰窗
+ const t=ptx('dohany',64,64,(x,w,h)=>{for(let i=0;i<16;i++){x.fillStyle=i%2?'#f0d8a0':'#c8503a';x.fillRect(0,i*4,w,4)}});const body=new THREE.Mesh(new THREE.BoxGeometry(.5,.42,.5),[M(0xc8503a),M(0xc8503a),M(0x8a5a40),M(0xc8503a),new THREE.MeshStandardMaterial({map:t}),M(0xc8503a)]);body.position.y=.29;G.add(body);pgb(G,.52,.52,.14,0x8a5a40,0,.5,0,Math.PI/2);
+ const rw=new THREE.Mesh(new THREE.CircleGeometry(.08,18),M(0x3a6aa8,0x3a6aa8));rw.position.set(0,.36,.252);G.add(rw);const a=new THREE.Mesh(new THREE.CircleGeometry(.06,12,0,Math.PI),M(0x3a2a1a));a.position.set(0,.18,.252);G.add(a);bx(G,.12,.1,.01,0x3a2a1a,0,.13,.252);
+ [-.22,.22].forEach(x=>{const tw=new THREE.Mesh(new THREE.CylinderGeometry(.06,.065,.56,8),[new THREE.MeshStandardMaterial({map:t}),M(0x8a5a40),M(0x8a5a40)]);tw.position.set(x,.36,.24);G.add(tw);Qonion(G,.06,0x3f8a6a,x,.64,.24);bx(G,.006,.04,.006,0xd9b24a,x,.86,.24)})},
+'瑪格麗特島':G=>{// 瑪格麗特島：綠島、八角形水塔、音樂噴泉
+ cy(G,.46,.48,.02,20,0x6aa456,0,.09,0);const wt=new THREE.Mesh(new THREE.CylinderGeometry(.08,.09,.6,8),M(0xd8cbb0));wt.position.set(-.2,.38,-.12);G.add(wt);cy(G,.1,.09,.08,8,0xd8cbb0,-.2,.72,-.12);cn(G,.11,.1,8,0x6a4a3a,-.2,.81,-.12);for(let k=0;k<4;k++)win(G,-.2,.25+k*.12,-.035);
+ const f=new THREE.Mesh(new THREE.CylinderGeometry(.18,.18,.03,20),new THREE.MeshStandardMaterial({color:0x5ab0e0,roughness:.1}));f.position.set(.18,.11,.15);G.add(f);for(let i=0;i<7;i++){const j=new THREE.Mesh(new THREE.CylinderGeometry(.006,.012,.12+(i%3)*.06,5),new THREE.MeshBasicMaterial({color:0xdff4ff,transparent:true,opacity:.7}));const a=i/7*6.283;j.position.set(.18+Math.cos(a)*.1,.18+(i%3)*.03,.15+Math.sin(a)*.1);G.add(j)}
+ [[.3,-.25],[-.35,.22],[0,.35],[.35,.3],[-.38,-.3]].forEach(([x,z])=>Qtree(G,x,z,1))},
+'維達杭亞迪城堡':G=>{// 維達杭亞迪城堡：仿外西凡尼亞城堡的浪漫主義建築群，城門塔、尖頂與護城河
+ const S=0xa89a80,R=0x6a4a3a;const moat=new THREE.Mesh(new THREE.BoxGeometry(1.0,.02,.12),new THREE.MeshStandardMaterial({color:0x5a9ac8,roughness:.2}));moat.position.set(0,.09,.34);G.add(moat);
+ bx(G,.8,.26,.34,S,0,.21,-.04);pgb(G,.82,.36,.16,R,0,.34,-.04);for(let i=0;i<12;i++)bx(G,.035,.04,.04,S,-.38+i*.07,.36,.14);
+ Qsq(G,.16,.56,S,-.12,.12);cn(G,.13,.26,4,R,-.12,.77,.12,Math.PI/4);const a=new THREE.Mesh(new THREE.CircleGeometry(.05,10,0,Math.PI),M(0x2a2a2a));a.position.set(-.12,.16,.201);G.add(a);bx(G,.1,.08,.01,0x2a2a2a,-.12,.12,.201);
+ cy(G,.08,.09,.46,10,0xe8d8b8,.3,.31,.06);cn(G,.11,.24,10,R,.3,.66,.06);bx(G,.24,.3,.2,0xd8c8a0,-.38,.23,.06);pgb(G,.26,.22,.12,R,-.38,.38,.06)},
+'Gundel':G=>{// 甘德爾餐廳：市民公園旁的白色別墅、綠色遮陽篷與花園露台
+ Qpal(G,.66,.38,.36,0xf4f0e6,0x7a8a80,0,-.06,{n:5,rows:2});Qawn(G,.6,0,.25,.16,'#2f6a3a','#ffffff');ppl(G,.3,.05,psign('GUNDEL','#2f4a3a','#e8c060'),0,.33,.123);bx(G,.66,.02,.2,0xd8cdb4,0,.09,.24);for(let i=0;i<3;i++){cy(G,.004,.004,.14,4,0x6a6a6a,-.22+i*.22,.16,.26);cn(G,.07,.04,8,0xffffff,-.22+i*.22,.25,.26)}Qtree(G,-.42,.3,.9);Qtree(G,.42,.3,.9)},
+'Café Gerbeaud':G=>{// 格爾博咖啡館：弗洛修馬提廣場上的老咖啡館，深綠招牌與露天座
+ Qshop(G,{w:.66,h:.5,d:.42,wall:0xf0e4c8,roof:'hip',rc:0x6a7a74,sign:['GERBEAUD','#1f3a2a','#e8c060'],gw:0x1f3a2a,door:0x1f3a2a,nw:4});for(let i=0;i<3;i++){cy(G,.004,.004,.16,4,0x6a6a6a,-.22+i*.22,.17,.33);cn(G,.08,.04,8,0xf4ecd8,-.22+i*.22,.26,.33);cy(G,.035,.035,.01,8,0xffffff,-.22+i*.22,.13,.33)}},
+'New York Café':G=>{// 紐約咖啡館：折衷主義宮殿式建築、轉角塔與金色燈光的高拱窗
+ const W=0xd8c8a8;bx(G,.66,.6,.44,W,0,.38,0);bx(G,.68,.03,.46,0xf2e8d0,0,.69,0);for(let i=0;i<4;i++){const x=-.24+i*.16;const g=new THREE.Mesh(new THREE.PlaneGeometry(.1,.17),S2SHOPM);g.position.set(x,.19,.221);G.add(g);const a=new THREE.Mesh(new THREE.CircleGeometry(.05,12,0,Math.PI),S2SHOPM);a.position.set(x,.275,.222);G.add(a)}pwin(G,-.24,.24,4,.42,.222,0);pwin(G,-.24,.24,4,.56,.222,0);
+ cy(G,.08,.08,.24,10,W,.3,.8,.18);DM(G,.085,0x5a6a64,.3,.92,.18);cn(G,.012,.08,6,0xd9b24a,.3,1.04,.18);ppl(G,.36,.05,psign('NEW YORK','#1a1a1a','#e8c060'),-.06,.34,.224)},
+'Mazel Tov':G=>{// Mazel Tov：猶太區的白磚中庭餐廳，玻璃屋頂、植栽與串燈
+ bx(G,.66,.34,.44,0xf0ece4,0,.25,0);const gl=new THREE.MeshStandardMaterial({color:0xbfe0f0,transparent:true,opacity:.45});const r=new THREE.Mesh(new THREE.BoxGeometry(.6,.02,.4),gl);r.position.set(0,.43,0);G.add(r);for(let i=0;i<5;i++){const p=new THREE.Mesh(new THREE.SphereGeometry(.05,8,6),M(0x4f9a58));p.position.set(-.26+i*.13,.16,.2);G.add(p)}for(let i=0;i<8;i++){const b=new THREE.Mesh(new THREE.SphereGeometry(.008,6,4),BM(0xfff0a0));b.position.set(-.3+i*.085,.38-Math.sin(i/7*3.14)*.03,.23);G.add(b)}ppl(G,.3,.05,psign('MAZEL TOV','#2a2a2a','#ffffff'),0,.3,.222)},
+'Szimpla Kert':G=>{// 辛普拉廢墟酒吧：斑駁老公寓、塗鴉、植物與一台 Trabant 老車
+ const t=ptx('szimpla',128,96,(x,w,h)=>{x.fillStyle='#b8a88a';x.fillRect(0,0,w,h);for(let i=0;i<30;i++){x.fillStyle=['#8a7a62','#a08a6a','#c8b89a'][i%3];x.fillRect((i*37)%w,(i*23)%h,14,10)}x.fillStyle='#2a2a2a';for(let r=0;r<3;r++)for(let c=0;c<5;c++)x.fillRect(6+c*24,8+r*28,12,16);['#e8574a','#3f7fc0','#f2c230','#6bab5c'].forEach((c,i)=>{x.fillStyle=c;x.font='bold 16px sans-serif';x.fillText(['SZIMPLA','ruin','♥','bar'][i],6+i*30,90-i*6)})});
+ bx(G,.66,.52,.4,0xb8a88a,0,.34,-.02);ppl(G,.64,.5,t,0,.34,.182);const tr=new THREE.Group();tr.position.set(.18,.08,.3);G.add(tr);bx(tr,.24,.06,.12,0x7ab8c8,0,.05,0);bx(tr,.14,.05,.11,0x6aa8b8,-.02,.1,0);[-.08,.08].forEach(x=>[-.06,.06].forEach(z=>cy(tr,.025,.025,.02,8,0x1a1a1a,x,.02,z)));for(let i=0;i<3;i++){const p=new THREE.Mesh(new THREE.SphereGeometry(.05,8,6),M(0x4f9a58));p.position.set(-.26+i*.08,.13+i*.12,.2);G.add(p)}},
+'Karavan Street Food':G=>{// Karavan：空地上的彩色餐車群與串燈
+ bx(G,1.0,.01,.7,0x8a8478,0,.085,0);[[-.32,.1,0xe8574a],[0,-.15,0x3f7fc0],[.32,.1,0xf2c230]].forEach(([x,z,c],i)=>{const T=new THREE.Group();T.position.set(x,.08,z);T.rotation.y=i===1?0:(i?-.3:.3);G.add(T);bx(T,.26,.16,.14,c,0,.12,0);bx(T,.2,.06,.01,0x2a2a2a,0,.14,.072);bx(T,.28,.02,.1,0xffffff,0,.2,.08);[-.08,.08].forEach(dx=>cy(T,.022,.022,.02,8,0x1a1a1a,dx,.022,-.072).rotation.x=Math.PI/2)});for(let i=0;i<10;i++){const b=new THREE.Mesh(new THREE.SphereGeometry(.008,6,4),BM(0xfff0a0));b.position.set(-.45+i*.1,.36-Math.sin(i/9*3.14)*.05,.28);G.add(b)}[-.5,.5].forEach(x=>cy(G,.006,.006,.3,4,0x5a5a5a,x,.23,.28))},
+'Bock Bisztró':G=>Qshop(G,{w:.56,h:.46,d:.42,wall:0xe8dcc0,roof:'hip',rc:0x6a6a70,sign:['BOCK BISZTRÓ','#3a1a1a','#e8c060'],gw:0x3a1a1a,door:0x3a1a1a,nw:3}),
+'Hungarikum Bistro':G=>{Qshop(G,{w:.5,h:.44,d:.4,wall:0xf0e8d4,roof:'hip',rc:0x6a6a70,sign:['HUNGARIKUM','#f6f0e0','#3a2a1a'],nw:2});[0xce2939,0xffffff,0x477050].forEach((c,i)=>bx(G,.5,.012,.012,c,0,.33-i*.012,.212))},
+'Café Kör':G=>Qshop(G,{w:.5,h:.44,d:.4,wall:0xe8e0cc,roof:'hip',rc:0x6a6a70,sign:['CAFÉ KÖR','#ffffff','#2a2a2a'],gw:0x2a3038,nw:3}),
+'Nagyi Palacsintázója':G=>{Qshop(G,{w:.52,h:.42,d:.4,wall:0xf2e6cc,roof:'hip',rc:0x6a6a70,sign:['NAGYI PALACSINTÁZÓJA','#c8102e','#ffffff'],nw:2});const pc=new THREE.Mesh(new THREE.CylinderGeometry(.05,.05,.012,14),M(0xe8b860));pc.position.set(.2,.32,.24);pc.rotation.x=Math.PI/2;G.add(pc)},
+'布達佩斯地鐵':G=>{// 布達佩斯地鐵入口：往下的樓梯、藍色圓形 M 標誌
+ bx(G,.5,.02,.7,0x7a7670,0,.09,0);for(let i=0;i<6;i++)bx(G,.34,.03,.08,0x9a958a,0,.085-i*.005,-.25+i*.09);[-1,1].forEach(s=>bx(G,.04,.12,.7,0xb8b2a6,s*.21,.14,0));const m=Qbkvm();cy(G,.012,.012,.5,6,0x5a5a5a,.3,.33,.3);ppl(G,.14,.14,m,.3,.62,.31);ppl(G,.14,.14,m,.3,.62,.29,Math.PI)},
+'布達佩斯電車與公車':G=>{Qstop(G,0x0a4aa8,0,.22);Qtram(G,'b',0,-.12,0,1.15)},
+'布達佩斯市區交通':G=>{// 戴阿克廣場交通樞紐：三線地鐵交會的地下入口與黃色電車站
+ bx(G,.7,.02,.5,0xb8b2a6,0,.09,0);const gl=new THREE.MeshStandardMaterial({color:0xbfe0f0,transparent:true,opacity:.5});const c=new THREE.Mesh(new THREE.BoxGeometry(.3,.02,.24),gl);c.position.set(-.15,.32,0);G.add(c);[-1,1].forEach(a=>[-1,1].forEach(b=>cy(G,.008,.008,.22,5,0x5a5a5a,-.15+a*.13,.21,b*.1)));for(let i=0;i<5;i++)bx(G,.22,.02,.05,0x8a857a,-.15,.09,-.08+i*.04);
+ const m=Qbkvm();cy(G,.01,.01,.36,5,0x5a5a5a,.25,.26,.15);ppl(G,.12,.12,m,.25,.48,.16);Qbus(G,'b',.15,-.16,0,1.0)},
+'布達佩斯火車與機場':G=>{// 東站 Keleti：鑄鐵玻璃大拱立面、兩側塔樓
+ const W=0xd8cbb0;bx(G,1.0,.3,.4,W,0,.23,-.05);const ar=new THREE.Shape();ar.moveTo(-.28,0);ar.lineTo(.28,0);ar.lineTo(.28,.22);ar.absarc(0,.22,.28,0,Math.PI,false);ar.lineTo(-.28,0);const am=new THREE.Mesh(new THREE.ExtrudeGeometry(ar,{depth:.06,bevelEnabled:false}),M(W));am.position.set(0,.08,.12);G.add(am);
+ const gw=new THREE.Mesh(new THREE.CircleGeometry(.24,24,0,Math.PI),new THREE.MeshStandardMaterial({color:0x6a9ac0,roughness:.2,metalness:.3,emissive:0x203040}));gw.position.set(0,.3,.181);G.add(gw);bx(G,.48,.22,.01,0x5a7a9a,0,.19,.181);for(let i=0;i<7;i++)bx(G,.006,.44,.004,0x3a3a3a,-.21+i*.07,.3,.184);
+ [-.42,.42].forEach(x=>{Qsq(G,.14,.56,W,x,.1);cy(G,.06,.06,.06,8,W,x,.67,.1);Qfig(G,x,.7,.1,0xd8cbb0,1)});const ck=new THREE.Mesh(new THREE.CircleGeometry(.04,14),M(0xffffff));ck.position.set(0,.6,.182);G.add(ck)},
+'Rákóczi 市場（Rákóczi tér 市集）':G=>{// Rákóczi 廣場市場：紅磚市場廳、玻璃天窗
+ bx(G,.8,.3,.46,0xb8704a,0,.23,0);pgb(G,.82,.5,.16,0x6a4a3a,0,.38,0);const gl=new THREE.MeshStandardMaterial({color:0xbfe0f0,transparent:true,opacity:.6});const sk=new THREE.Mesh(new THREE.BoxGeometry(.6,.02,.08),gl);sk.position.set(0,.47,0);G.add(sk);const a=new THREE.Mesh(new THREE.CircleGeometry(.08,12,0,Math.PI),M(0x3a2a20));a.position.set(0,.22,.232);G.add(a);bx(G,.16,.14,.01,0x3a2a20,0,.15,.232);pwin(G,-.3,-.15,2,.25,.232,0);pwin(G,.15,.3,2,.25,.232,0);for(let k=0;k<3;k++)cy(G,.04,.04,.08,10,0x8a5a32,-.3+k*.08,.12,.3)},
+'Instant-Fogas 綜合體':G=>{// Instant-Fogas：大型派對酒吧綜合體，深色外牆與紫粉霓虹
+ bx(G,.66,.46,.42,0x3a3444,0,.31,0);for(let i=0;i<4;i++){const n=new THREE.Mesh(new THREE.PlaneGeometry(.5,.012),BM([0xff4fa8,0x8a5aff,0x4fd8ff,0xff4fa8][i]));n.position.set(0,.2+i*.08,.212);G.add(n)}ppl(G,.36,.06,psign('INSTANT·FOGAS','#1a1424','#ff6fc8'),0,.46,.213)},
+'Kőleves Kert':G=>{// Kőleves 花園：空地上的彩色躺椅、吊床與樹蔭
+ bx(G,.9,.01,.7,0xa89a7a,0,.085,0);for(let i=0;i<6;i++){const c=bx(G,.08,.02,.14,[0xe8574a,0x3f7fc0,0xf2c230,0x6bab5c,0xb07ad0,0xff8a3a][i],-.35+(i%3)*.35,.11,-.15+Math.floor(i/3)*.3);c.rotation.x=-.3}Qtree(G,-.38,.3,1.2);Qtree(G,.38,-.3,1.2);bx(G,.3,.22,.2,0xe8d8b0,.25,.19,.2);ppl(G,.24,.05,psign('KŐLEVES','#2a2a2a','#f2c230'),.25,.27,.301)},
+'Élesztőház':G=>{// 酵母屋：精釀啤酒聚落，紅磚工業建築與釀造槽
+ bx(G,.66,.32,.36,0xa8604a,0,.24,-.06);pgb(G,.68,.4,.14,0x5a5a5a,0,.4,-.06);for(let i=0;i<3;i++){cy(G,.07,.07,.28,12,0xc8c8c8,-.22+i*.22,.22,.22);DM(G,.07,0xc8c8c8,-.22+i*.22,.36,.22)}ppl(G,.36,.05,psign('ÉLESZTŐHÁZ','#2a1a12','#f2c060'),0,.33,.122)},
+'Csendes Vintage Bar & Café（廢墟咖啡）':G=>{Qshop(G,{w:.52,h:.44,d:.4,wall:0xd8c8a8,roof:'hip',rc:0x6a6a70,sign:['CSENDES','#5a3a5a','#f2e2b0'],gw:0x4a3a4a,nw:2});for(let i=0;i<4;i++){const b=new THREE.Mesh(new THREE.SphereGeometry(.012,6,4),BM(0xfff0a0));b.position.set(-.15+i*.1,.36,.21);G.add(b)}},
+'匈牙利國家歌劇院':G=>{// 國家歌劇院：新文藝復興宮殿，正面拱廊陽台、屋頂兩座小亭與雕像
+ const W=0xe2cfa0;bx(G,.8,.42,.46,W,0,.29,0);Qhip(G,.8,.46,.1,0x6a7a74,0,.5,0);for(let i=0;i<5;i++){const x=-.24+i*.12;const a=new THREE.Mesh(new THREE.CircleGeometry(.04,10,0,Math.PI),M(0x3a2a1a));a.position.set(x,.34,.232);G.add(a);bx(G,.08,.06,.01,0x3a2a1a,x,.31,.232);bx(G,.08,.1,.01,0x2a2a2a,x,.15,.232)}bx(G,.66,.02,.06,W,0,.24,.26);
+ [-.32,.32].forEach(x=>{bx(G,.14,.1,.14,W,x,.6,0);cn(G,.1,.1,4,0x6a7a74,x,.7,0,Math.PI/4);Qfig(G,x,.09,.32,0x9a8a70,1.2)});pwin(G,-.34,.34,7,.44,.232,0)}
+});
+
+// ---------------- 布拉提斯拉瓦 ----------------
+Object.assign(C4.k,{
+'布拉提斯拉瓦城堡':G=>{// 布拉提斯拉瓦城堡：白色方形宮殿、四角各一座紅頂塔樓（俗稱「倒過來的桌子」）
+ const W=0xf4f0e6,R=0xb5473a;const hill=new THREE.Mesh(new THREE.CylinderGeometry(.5,.55,.12,16),M(0x7a9a5a));hill.position.y=.14;G.add(hill);bx(G,.62,.36,.62,W,0,.38,0);Qhip(G,.64,.64,.16,R,0,.56,0);pwin(G,-.24,.24,5,.34,.312,0);pwin(G,-.24,.24,5,.48,.312,0);
+ [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([a,b])=>{Qsq(G,.14,.56,W,a*.29,b*.29).position.y=.48;Qhip(G,.15,.15,.12,R,a*.29,.76,b*.29)});const a=new THREE.Mesh(new THREE.CircleGeometry(.05,12,0,Math.PI),M(0x3a2a1a));a.position.set(0,.24,.312);G.add(a)},
+'聖馬丁大教堂':G=>{// 聖馬丁大教堂：哥德式教堂，高塔尖頂上有鍍金的匈牙利王冠
+ const S=0xc8bca0;bx(G,.34,.34,.66,S,-.08,.25,-.06);pgb(G,.68,.36,.24,0x5a5a58,-.08,.42,-.06,Math.PI/2);for(let i=0;i<4;i++){bx(G,.04,.2,.06,S,-.27,.22,-.3+i*.18);bx(G,.04,.2,.06,S,.11,.22,-.3+i*.18)}
+ Qsq(G,.18,.7,S,.2,.18);bx(G,.2,.03,.2,0xd8d0b8,.2,.78,.18);cn(G,.1,.34,8,0x6a6a68,.2,.96,.18);const cr=new THREE.Group();cr.position.set(.2,1.14,.18);G.add(cr);const gm=M(0xe8b830,0xe8b830);const c1=new THREE.Mesh(new THREE.CylinderGeometry(.045,.04,.04,10),gm);cr.add(c1);const c2=new THREE.Mesh(new THREE.SphereGeometry(.035,10,6,0,6.283,0,1.5),gm);c2.position.y=.02;cr.add(c2);const cs=new THREE.Mesh(new THREE.BoxGeometry(.008,.04,.008),gm);cs.position.y=.07;cr.add(cs);[.32,.48].forEach(y=>win(G,.2,y,.272))},
+'米歇爾門':G=>{// 米歇爾門：舊城唯一保存的城門，方塔、綠色巴洛克洋蔥頂與頂端聖米迦勒像
+ const S=0xf0e6cc;bx(G,.5,.24,.22,0xd8c8a8,0,.2,-.1);const a=new THREE.Mesh(new THREE.CircleGeometry(.07,12,0,Math.PI),M(0x2a2a2a));a.position.set(0,.2,.112);G.add(a);bx(G,.14,.12,.01,0x2a2a2a,0,.14,.112);
+ Qsq(G,.2,.62,S,0,.0);bx(G,.22,.03,.22,0xd8d0b8,0,.71,0);pwin(G,0,0,1,.45,.102,0);const ck=new THREE.Mesh(new THREE.CircleGeometry(.04,14),M(0xffffff));ck.position.set(0,.6,.102);G.add(ck);
+ cy(G,.08,.1,.08,8,0x4f8a6a,0,.77,0);Qonion(G,.07,0x4f8a6a,0,.8,0);cy(G,.03,.04,.06,8,0x4f8a6a,0,1.0,0);cn(G,.025,.12,8,0x4f8a6a,0,1.1,0);Qfig(G,0,1.16,0,0xd9b24a,.8)},
+'主廣場與舊市政廳':G=>{// 主廣場：舊市政廳鐘樓（彩色琉璃瓦屋頂）、羅蘭噴泉
+ const S=0xe8dcc0;bx(G,.5,.34,.3,S,-.12,.25,-.12);Qtroof(G,.52,.32,.16,Qtile('bratrh',['#3f8a5a','#e8c040','#b5473a']),-.12,.42,-.12);Qsq(G,.16,.66,S,.2,-.12);cn(G,.12,.2,4,0x6a4a3a,.2,.84,-.12,Math.PI/4);cn(G,.05,.12,8,0x4f8a6a,.2,1.0,-.12);const ck=new THREE.Mesh(new THREE.CircleGeometry(.035,14),M(0xffffff));ck.position.set(.2,.6,-.039);G.add(ck);
+ const f=new THREE.Mesh(new THREE.CylinderGeometry(.16,.17,.05,16),M(0xb8b0a0));f.position.set(-.05,.1,.25);G.add(f);const wt=new THREE.Mesh(new THREE.CylinderGeometry(.14,.14,.01,16),new THREE.MeshStandardMaterial({color:0x6cc0ee,roughness:.2}));wt.position.set(-.05,.13,.25);G.add(wt);cy(G,.025,.03,.24,8,0xd8d0c0,-.05,.24,.25);Qfig(G,-.05,.36,.25,0xc8c0b0,1.1);bx(G,1.0,.01,.8,0xd8d0c0,0,.085,0)},
+'藍教堂':G=>{// 藍色教堂（聖伊莉莎白教堂）：新藝術風格，粉藍牆面、深藍琉璃瓦屋頂、圓柱形鐘樓
+ const B=0x8ec8e8,DB=0x2a6aa8,WH=0xf4f8fc;bx(G,.36,.32,.48,B,-.06,.24,-.04);pgb(G,.5,.38,.18,DB,-.06,.4,-.04,Math.PI/2);for(let i=0;i<3;i++)cy(G,.018,.02,.22,8,WH,-.16+i*.1,.19,.21);const a=new THREE.Mesh(new THREE.CircleGeometry(.1,16,0,Math.PI),M(WH));a.position.set(-.06,.33,.201);G.add(a);const rw=new THREE.Mesh(new THREE.CircleGeometry(.05,14),M(DB));rw.position.set(-.06,.36,.202);G.add(rw);
+ cy(G,.08,.085,.64,14,B,.22,.4,.06);for(let k=0;k<3;k++){const r=new THREE.Mesh(new THREE.TorusGeometry(.085,.008,4,14),M(WH));r.rotation.x=Math.PI/2;r.position.set(.22,.2+k*.2,.06);G.add(r)}const dm=new THREE.Mesh(new THREE.SphereGeometry(.09,14,8,0,6.283,0,1.5708),M(DB));dm.scale.y=1.6;dm.position.set(.22,.72,.06);G.add(dm);cn(G,.012,.08,6,0xd9b24a,.22,.9,.06)},
+'UFO 瞭望塔':G=>{// UFO：新橋南端的斜塔，頂端飛碟形餐廳與觀景台
+ const S=0x9aa0a6;[-1,1].forEach(s=>{const l=new THREE.Mesh(new THREE.BoxGeometry(.05,.84,.06),M(S));l.position.set(s*.06,.5,0);l.rotation.z=-s*.08;G.add(l)});const d=new THREE.Mesh(new THREE.CylinderGeometry(.2,.12,.07,24),M(0xc8ccd0));d.position.y=.96;G.add(d);const t=new THREE.Mesh(new THREE.SphereGeometry(.14,20,8,0,6.283,0,1.2),M(0xa8b0b8));t.scale.y=.35;t.position.y=.99;G.add(t);const ring=new THREE.Mesh(new THREE.TorusGeometry(.17,.006,4,24),BM(0x8ad8ff));ring.rotation.x=Math.PI/2;ring.position.y=.95;G.add(ring);bx(G,.6,.04,.1,0x7a7e84,0,.1,.18)},
+'總統府':G=>{// 總統府（格拉薩爾科維奇宮）：洛可可白色宮殿、中央凸出亭與法式花園
+ const W=0xf8f4ea;bx(G,.86,.3,.3,W,0,.23,-.12);Qhip(G,.86,.3,.1,0x6a7a80,0,.38,-.12);bx(G,.26,.36,.34,W,0,.26,-.1);const s=new THREE.Shape();s.moveTo(-.13,0);s.lineTo(.13,0);s.quadraticCurveTo(0,.12,-.13,0);const pm=new THREE.Mesh(new THREE.ShapeGeometry(s),M(W));pm.position.set(0,.44,.071);G.add(pm);pwin(G,-.36,-.16,3,.25,.031,0);pwin(G,.16,.36,3,.25,.031,0);pwin(G,-.08,.08,2,.3,.071,0);
+ for(let i=0;i<2;i++)for(let j=0;j<2;j++)bx(G,.24,.03,.12,0x5f9a58,-.15+i*.3,.095,.15+j*.16);const f=new THREE.Mesh(new THREE.CylinderGeometry(.05,.05,.04,10),M(0xd8d0c0));f.position.set(0,.1,.23);G.add(f);[-.4,.4].forEach(x=>Qfig(G,x,.08,.3,0x2a3a5a,.9))},
+'Slavín 紀念碑':G=>{// Slavín：山丘上的二戰紀念碑，高聳方柱頂端站著舉旗士兵像
+ bx(G,.7,.06,.7,0xb8b0a0,0,.11,0);bx(G,.4,.1,.4,0xc8c0b0,0,.19,0);const ob=new THREE.Mesh(new THREE.CylinderGeometry(.04,.07,.66,4),M(0xd8d0c0));ob.rotation.y=Math.PI/4;ob.position.y=.57;G.add(ob);const S=new THREE.Group();S.position.y=.9;G.add(S);Qfig(S,0,0,0,0x4a5a4a,1.3);cy(S,.004,.004,.16,4,0x4a5a4a,.03,.12,0);bx(S,.05,.03,.004,0x4a5a4a,.055,.18,0);[[-.3,.3],[.3,.3],[-.3,-.3],[.3,-.3]].forEach(([x,z])=>Qtree(G,x,z,.9,0x3f7a48))},
+'斯洛伐克國家劇院':G=>{// 斯洛伐克國家劇院（舊館）：新文藝復興奶黃立面、拱廊陽台、前方甘尼米德噴泉
+ const W=0xf0dca8;bx(G,.72,.42,.42,W,0,.29,-.08);Qhip(G,.72,.42,.12,0x6a7a74,0,.5,-.08);for(let i=0;i<5;i++){const x=-.24+i*.12;const a=new THREE.Mesh(new THREE.CircleGeometry(.04,10,0,Math.PI),M(0x3a2a1a));a.position.set(x,.36,.132);G.add(a);bx(G,.08,.06,.01,0x3a2a1a,x,.33,.132);bx(G,.08,.1,.01,0x2a2a2a,x,.15,.132)}[-.36,.36].forEach(x=>{bx(G,.12,.1,.12,W,x,.6,-.08);DM(G,.06,0x6a7a74,x,.65,-.08)});
+ const f=new THREE.Mesh(new THREE.CylinderGeometry(.12,.13,.04,14),M(0xb8b0a0));f.position.set(0,.1,.3);G.add(f);cy(G,.03,.04,.14,8,0x6a6a62,0,.18,.3);Qfig(G,0,.25,.3,0x5a6a5a,.8)},
+'Čumil 雕像':G=>{// Čumil：從人孔蓋探出頭的工人銅像，旁邊有「工作中」標誌
+ bx(G,.7,.01,.6,0xa89e8e,0,.085,0);const mh=new THREE.Mesh(new THREE.CylinderGeometry(.1,.1,.012,16),M(0x3a3a3a));mh.position.set(0,.095,0);G.add(mh);const bz=M(0x6a4a2a);const t=new THREE.Mesh(new THREE.SphereGeometry(.06,10,8,0,6.283,0,1.6),bz);t.position.set(0,.1,0);G.add(t);const h=new THREE.Mesh(new THREE.SphereGeometry(.035,10,8),bz);h.position.set(0,.17,.02);G.add(h);const hat=new THREE.Mesh(new THREE.CylinderGeometry(.036,.04,.02,10),bz);hat.position.set(0,.2,.02);G.add(hat);[-1,1].forEach(s=>{const a=new THREE.Mesh(new THREE.BoxGeometry(.06,.015,.02),bz);a.position.set(s*.06,.115,.05);a.rotation.y=s*.4;G.add(a)});
+ cy(G,.006,.006,.22,4,0x5a5a5a,.24,.19,-.1);const sg=ptx('manatwork',64,64,(x,w)=>{x.fillStyle='#fff';x.beginPath();x.moveTo(32,4);x.lineTo(60,56);x.lineTo(4,56);x.closePath();x.fill();x.strokeStyle='#d71920';x.lineWidth=6;x.stroke();x.fillStyle='#1a1a1a';x.beginPath();x.arc(32,30,5,0,7);x.fill();x.fillRect(30,34,4,14)});ppl(G,.12,.12,sg,.24,.32,-.095)},
+'Slovak Pub':G=>{Qshop(G,{w:.6,h:.46,d:.42,wall:0xe8d8b8,roof:'gable',rc:0xb5473a,sign:['SLOVAK PUB','#2a1a12','#f2c060'],gw:0x3a2a1a,nw:3});[-.2,.2].forEach(x=>{bx(G,.04,.06,.01,0xffffff,x,.38,.213);bx(G,.04,.02,.011,0x0b4ea2,x,.37,.213);bx(G,.04,.02,.012,0xee1c25,x,.35,.213)})},
+'Modrá Hviezda':G=>{Qshop(G,{w:.52,h:.42,d:.4,wall:0xf0e8d4,roof:'gable',rc:0x8a4a32,sign:['MODRÁ HVIEZDA','#1a3a7a','#ffffff'],nw:2});const st=new THREE.Shape();for(let i=0;i<10;i++){const r=i%2?.025:.06,a=i/10*6.283-Math.PI/2;i?st.lineTo(Math.cos(a)*r,Math.sin(a)*r):st.moveTo(Math.cos(a)*r,Math.sin(a)*r)}const sm=new THREE.Mesh(new THREE.ShapeGeometry(st),M(0x2a5ac8,0x2a5ac8));sm.position.set(.18,.38,.212);G.add(sm)},
+'Prašná Bašta':G=>{// 火藥稜堡：舊城牆邊的圓形稜堡與中庭餐廳
+ cy(G,.22,.24,.4,14,0xc8b898,-.12,.28,-.05);cn(G,.26,.2,14,0x8a4a32,-.12,.58,-.05);for(let i=0;i<4;i++){const a=i/4*3.14+.5;win(G,-.12+Math.cos(a)*.23,.32,-.05+Math.sin(a)*.23)}Qshop(G,{w:.34,h:.32,d:.3,x:.24,z:.08,wall:0xe8dcc0,roof:'flat',sign:['PRAŠNÁ BAŠTA','#3a2a1a','#f2c060'],nw:2})},
+'Café Mayer':G=>{// 梅爾咖啡館：主廣場上 1873 年的老咖啡館，奶油色立面、櫥窗裡的蛋糕
+ Qshop(G,{w:.58,h:.48,d:.42,wall:0xf4e8cc,roof:'hip',rc:0x6a6a70,sign:['CAFÉ MAYER','#6a1a2a','#f2d070'],gw:0x3a2a1a,nw:3});for(let i=0;i<3;i++){cy(G,.004,.004,.14,4,0x6a6a6a,-.2+i*.2,.16,.32);cn(G,.07,.04,8,0xf4ecd8,-.2+i*.2,.25,.32)}},
+'Koliba Kamzík':G=>{// Kamzík 山上的木屋餐廳，背後是 Kamzík 電視塔
+ const hill=new THREE.Mesh(new THREE.SphereGeometry(.46,16,8,0,6.283,0,1.2),M(0x4f8a4a));hill.scale.y=.3;hill.position.y=.06;G.add(hill);bx(G,.4,.18,.3,0x8a5a32,-.1,.26,.12);pgb(G,.44,.36,.18,0x5a3a22,-.1,.35,.12);for(let i=0;i<4;i++)bx(G,.4,.006,.006,0x6a4a2a,-.1,.2+i*.04,.272);ppl(G,.26,.05,psign('KOLIBA','#3a2a12','#f2c060'),-.1,.3,.274);
+ cy(G,.035,.05,.9,10,0xd8d8d4,.25,.6,-.2);const pod=new THREE.Mesh(new THREE.CylinderGeometry(.09,.06,.08,12),M(0xb8b8b4));pod.position.set(.25,.9,-.2);G.add(pod);cy(G,.008,.008,.24,4,0xd32a2a,.25,1.15,-.2)},
+'Bistro St. Germain':G=>{Qshop(G,{w:.52,h:.44,d:.4,wall:0xe8e2d4,roof:'hip',rc:0x6a6a70,sign:['ST. GERMAIN','#2f4a3a','#f2e2b0'],gw:0x2f4a3a,nw:2});for(let i=0;i<4;i++){const p=new THREE.Mesh(new THREE.SphereGeometry(.035,8,6),M(0x4f9a58));p.position.set(-.18+i*.12,.32,.22);G.add(p)}},
+'Zylinder':G=>{Qshop(G,{w:.52,h:.44,d:.4,wall:0xf0e6d0,roof:'hip',rc:0x6a6a70,sign:['ZYLINDER','#1a1a1a','#e8c060'],nw:2});const h=new THREE.Group();h.position.set(.2,.4,.23);G.add(h);cy(h,.03,.03,.05,12,0x1a1a1a,0,.025,0);cy(h,.05,.05,.006,12,0x1a1a1a,0,0,0)},
+'Meštiansky Pivovar':G=>{// 市民釀酒屋：舊城邊的啤酒廠餐廳，銅色釀酒鍋與酒桶
+ Qshop(G,{w:.6,h:.44,d:.4,wall:0xe8d0a8,roof:'gable',rc:0x8a4a32,sign:['MEŠTIANSKY PIVOVAR','#3a2a12','#f2c060'],gw:0x3a2a1a,nw:2});[-.12,.08].forEach(x=>{cy(G,.06,.07,.1,14,0xc8803a,x,.13,.3);DM(G,.06,0xb87030,x,.18,.3)})},
+'Stará tržnica（舊市場廳）':G=>{// 舊市場廳：1910 年的市場建築，大拱窗、紅色屋頂
+ const W=0xf0e2c0;bx(G,.86,.34,.5,W,0,.25,0);pgb(G,.88,.54,.18,0xb5473a,0,.42,0);const ar=new THREE.Shape();ar.moveTo(-.14,0);ar.lineTo(.14,0);ar.lineTo(.14,.12);ar.absarc(0,.12,.14,0,Math.PI,false);ar.lineTo(-.14,0);const am=new THREE.Mesh(new THREE.ShapeGeometry(ar),S2SHOPM);am.position.set(0,.09,.252);G.add(am);[-.32,-.18,.18,.32].forEach(x=>{const w=new THREE.Mesh(new THREE.CircleGeometry(.05,10,0,Math.PI),S2SHOPM);w.position.set(x,.28,.252);G.add(w);const r=new THREE.Mesh(new THREE.PlaneGeometry(.1,.12),S2SHOPM);r.position.set(x,.22,.252);G.add(r)});ppl(G,.3,.05,psign('STARÁ TRŽNICA','#3a2a1a','#f2c060'),0,.38,.253)},
+'布市電車':G=>{Qstop(G,0xd71920,0,.22);Qtram(G,'k',0,-.12,0,1.3)},
+'布市公車與機場':G=>{// 公車總站（Mlynské nivy）：長條雨棚與紅白公車
+ bx(G,1.0,.02,.6,0x9a958a,0,.09,0);bx(G,.9,.02,.24,0xe8e8e4,0,.34,.1);for(let i=0;i<5;i++)cy(G,.01,.01,.24,6,0x5a5a5a,-.4+i*.2,.22,.2);bx(G,.12,.08,.01,0xd71920,.36,.3,.221);Qbus(G,'k',0,-.16,0,1.3)},
+'布市火車':G=>{// 布拉提斯拉瓦中央車站：低矮的現代站房、大片玻璃與月台雨棚
+ bx(G,.9,.26,.36,0xd8d4c8,0,.21,-.05);const gl=new THREE.MeshStandardMaterial({color:0x8ab8d8,roughness:.1,metalness:.3});const g=new THREE.Mesh(new THREE.BoxGeometry(.8,.14,.01),gl);g.position.set(0,.2,.132);G.add(g);bx(G,.96,.03,.46,0x8a8a88,0,.355,-.05);ppl(G,.5,.05,psign('BRATISLAVA hl. st.','#0a3a8a','#ffffff'),0,.31,.134);const ck=new THREE.Mesh(new THREE.CircleGeometry(.035,14),M(0xffffff));ck.position.set(.38,.3,.134);G.add(ck)}
+});
+
+// ---------------- CK 小鎮 ----------------
+Object.assign(C4.c,{
+'克魯姆洛夫城堡':G=>{// 克魯姆洛夫城堡：岩壁上的文藝復興宮殿群，粉色與奶白牆面、溼壁畫外牆
+ const rock=new THREE.Mesh(new THREE.BoxGeometry(1.1,.18,.5),M(0x8a8070));rock.position.y=.17;G.add(rock);const fr=ptx('ckfresco',128,64,(x,w,h)=>{x.fillStyle='#f0e0c8';x.fillRect(0,0,w,h);x.strokeStyle='#c8a880';x.lineWidth=2;for(let i=0;i<10;i++)for(let j=0;j<4;j++)x.strokeRect(i*13+1,j*16+1,11,14);x.fillStyle='#2a3a44';for(let i=0;i<6;i++)x.fillRect(8+i*20,10,8,12),x.fillRect(8+i*20,38,8,12)});
+ [[-.32,0xf0d0c8,.34],[.05,0xf0e0c8,.4],[.38,0xe8d8b8,.3]].forEach(([x,c,h],i)=>{const b=new THREE.Mesh(new THREE.BoxGeometry(.36,h,.36),[M(c),M(c),M(c),M(c),new THREE.MeshStandardMaterial({map:fr}),M(c)]);b.position.set(x,.26+h/2,-.02);G.add(b);pgb(G,.38,.4,.14,0xb5473a,x,.26+h,-.02,i%2?0:Math.PI/2)})},
+'城堡博物館與城堡塔樓':G=>{// 城堡塔樓：粉彩溼壁畫圓塔、拱廊觀景層與文藝復興尖頂
+ const fr=ptx('cktower',128,128,(x,w,h)=>{x.fillStyle='#f4d8c0';x.fillRect(0,0,w,h);x.fillStyle='#e8b098';for(let i=0;i<8;i++)x.fillRect(i*16,0,8,h);x.fillStyle='#d8c090';x.fillRect(0,40,w,10);x.fillRect(0,90,w,10);x.fillStyle='#6a8ab8';for(let i=0;i<6;i++){x.beginPath();x.arc(10+i*22,70,6,0,7);x.fill()}});
+ bx(G,.46,.22,.4,0xf0e0c8,0,.19,-.06);pgb(G,.48,.42,.12,0xb5473a,0,.3,-.06);const t=new THREE.Mesh(new THREE.CylinderGeometry(.11,.12,.72,14),[new THREE.MeshStandardMaterial({map:fr}),M(0xf4d8c0),M(0xf4d8c0)]);t.position.set(0,.44,.12);G.add(t);
+ cy(G,.13,.13,.04,14,0xd8c090,0,.82,.12);for(let i=0;i<10;i++){const a=i/10*6.283;cy(G,.008,.008,.1,4,0xf4f0e6,Math.cos(a)*.12,.89,.12+Math.sin(a)*.12)}cy(G,.13,.13,.02,14,0xd8c090,0,.95,.12);cn(G,.1,.12,10,0x8a6a4a,0,1.02,.12);cy(G,.04,.05,.06,8,0xf0e0c8,0,1.1,.12);cn(G,.05,.14,8,0x8a6a4a,0,1.2,.12);bx(G,.008,.06,.008,0xd9b24a,0,1.3,.12)},
+'巴洛克城堡劇院':G=>{// 巴洛克城堡劇院：外觀樸素的長型建築；正面開一扇「窗」看見舞台布景
+ bx(G,.7,.34,.36,0xf0e6d0,0,.25,0);pgb(G,.72,.4,.16,0xb5473a,0,.42,0);pwin(G,-.3,.3,6,.3,.181,0);const st=ptx('ckstage',96,64,(x,w,h)=>{x.fillStyle='#3a1a1a';x.fillRect(0,0,w,h);x.fillStyle='#c8202a';x.fillRect(0,0,14,h);x.fillRect(w-14,0,14,h);x.fillRect(0,0,w,10);x.fillStyle='#6a8a5a';x.fillRect(20,20,56,34);x.fillStyle='#d9b24a';x.fillRect(14,54,w-28,4)});ppl(G,.24,.16,st,0,.18,.182)},
+'城堡花園':G=>{// 城堡花園：巴洛克幾何花圃、噴泉與 Bellarie 涼亭
+ cy(G,.46,.48,.02,20,0x6aa456,0,.09,0);for(let i=0;i<4;i++){const a=i/4*6.283+.78;bx(G,.2,.025,.12,0x3f7a48,Math.cos(a)*.22,.11,Math.sin(a)*.22).rotation.y=-a}const f=new THREE.Mesh(new THREE.CylinderGeometry(.09,.1,.04,14),M(0xd8d0c0));f.position.y=.12;G.add(f);cy(G,.015,.02,.14,6,0xd8d0c0,0,.18,0);
+ bx(G,.24,.14,.14,0xf4ecd8,0,.17,-.32);pgb(G,.26,.18,.08,0xb5473a,0,.24,-.32);for(let i=0;i<4;i++)Qtree(G,-.36+i*.24,.38,.8,0x3f7a48)},
+'披風橋 Plášťový most':G=>{// 披風橋：橫跨深谷的三層拱廊石橋，最上層是有屋頂的廊道
+ const S=0xe8dcc0;[-.35,.35].forEach(x=>bx(G,.2,.6,.36,0x8a8070,x,.38,0));for(let l=0;l<3;l++){const y=.16+l*.18;bx(G,.5,.04,.2,S,0,y+.12,0);for(let i=0;i<3;i++){const a=new THREE.Mesh(new THREE.CircleGeometry(.06,10,0,Math.PI),M(0x3a3430));a.position.set(-.16+i*.16,y+.04,.101);G.add(a)}}bx(G,.5,.14,.2,0xf0e6d0,0,.76,0);pwin(G,-.18,.18,4,.76,.101,0);pgb(G,.52,.24,.1,0xb5473a,0,.83,0)},
+'斯沃諾斯蒂廣場':G=>{// 斯沃諾斯蒂廣場：黑死病紀念柱（聖母柱）與噴泉，周圍是拱廊的市政廳
+ bx(G,1.0,.01,.8,0xc8bca8,0,.085,0);bx(G,.16,.1,.16,0xd8d0c0,0,.14,0);cy(G,.03,.035,.6,10,0xd8d0c0,0,.49,0);Qfig(G,0,.79,0,0xd9b24a,1);for(let i=0;i<4;i++){const a=i/4*6.283+.78;Qfig(G,Math.cos(a)*.1,.19,Math.sin(a)*.1,0xd8d0c0,.8)}
+ const f=new THREE.Mesh(new THREE.CylinderGeometry(.1,.11,.05,12),M(0xb8b0a0));f.position.set(.28,.11,.2);G.add(f);bx(G,.8,.3,.2,0xf0e6d0,0,.23,-.32);pgb(G,.82,.24,.12,0xb5473a,0,.38,-.32);for(let i=0;i<5;i++){const a=new THREE.Mesh(new THREE.CircleGeometry(.05,10,0,Math.PI),M(0x5a4a3a));a.position.set(-.32+i*.16,.15,-.219);G.add(a)}pwin(G,-.3,.3,5,.3,-.219,0)},
+'聖維特教堂':G=>{// 聖維特教堂：哥德式教堂、八角形尖塔，俯瞰小鎮
+ const S=0xf0e6d0;bx(G,.32,.32,.6,S,0,.24,-.06);pgb(G,.62,.34,.26,0x8a4a32,0,.4,-.06,Math.PI/2);for(let i=0;i<4;i++){win(G,.161,.25,-.28+i*.15)}
+ Qsq(G,.16,.56,S,0,.28);const oc=new THREE.Mesh(new THREE.CylinderGeometry(.075,.08,.18,8),M(S));oc.position.set(0,.73,.28);G.add(oc);cn(G,.085,.32,8,0x4a4a48,0,.98,.28);bx(G,.006,.06,.006,0xd9b24a,0,1.17,.28);const ck=new THREE.Mesh(new THREE.CircleGeometry(.03,12),M(0xffffff));ck.position.set(0,.55,.361);G.add(ck)},
+'Krčma v Šatlavské':G=>{// 舊監獄改建的中世紀酒館：石牆、木門、燭火與烤架
+ bx(G,.56,.34,.4,0xb8ac94,0,.25,0);pgb(G,.58,.44,.16,0x8a4a32,0,.42,0);const a=new THREE.Mesh(new THREE.CircleGeometry(.08,12,0,Math.PI),M(0x4a2e1a));a.position.set(0,.2,.201);G.add(a);bx(G,.16,.12,.01,0x4a2e1a,0,.14,.201);[-.18,.18].forEach(x=>{bx(G,.06,.06,.01,0x2a2a2a,x,.26,.201);const f=new THREE.Mesh(new THREE.SphereGeometry(.012,6,4),BM(0xffa040));f.position.set(x,.26,.205);G.add(f)});ppl(G,.36,.05,psign('KRČMA','#2a1a10','#f2c060'),0,.36,.203)},
+'Hospoda Na Louži':G=>{// Na Louži：粉紅色木窗老屋、懸掛鍛鐵招牌
+ phouse(G,.5,.42,.4,0xe8b8b0,0xb5473a,0,0);bx(G,.36,.12,.01,0x5a3a22,0,.15,.205);cy(G,.004,.004,.12,4,0x2a2a2a,.22,.34,.24).rotation.z=Math.PI/2;bx(G,.08,.06,.006,0x2a2a2a,.26,.3,.24);ppl(G,.32,.05,psign('NA LOUŽI','#5a3a22','#f2e2b0'),0,.27,.206)},
+'Hospoda 99':G=>Qshop(G,{w:.5,h:.42,d:.4,wall:0xf0e2c0,roof:'gable',rc:0xb5473a,sign:['HOSPODA 99','#3a2a12','#f2c060'],gw:0x3a2a1a,nw:2}),
+'Kafé Forbína':G=>{// 河畔咖啡館：木平台伸到伏爾塔瓦河上方，遮陽傘
+ phouse(G,.44,.38,.34,0xf0e6d0,0xb5473a,0,-.1);bx(G,.6,.02,.24,0x8a6a4a,0,.12,.2);for(let i=0;i<5;i++)cy(G,.008,.008,.06,4,0x6a4a2a,-.28+i*.14,.09,.32);[-.15,.15].forEach(x=>{cy(G,.004,.004,.14,4,0x6a6a6a,x,.2,.2);cn(G,.08,.04,8,0xf4ecd8,x,.28,.2)});ppl(G,.28,.05,psign('FORBÍNA','#2a3a4a','#f2e2b0'),0,.24,.072)},
+'Egon Schiele Art Centrum':G=>{// 席勒藝術中心：舊釀酒廠的文藝復興建築，階梯狀山牆
+ bx(G,.62,.36,.38,0xf0e6d0,0,.26,0);pgb(G,.64,.42,.16,0xb5473a,0,.44,0);[-.31,.31].forEach(x=>{const s=new THREE.Shape();s.moveTo(-.2,0);[[-.2,.06],[-.13,.06],[-.13,.12],[-.06,.12],[-.06,.18],[.06,.18],[.06,.12],[.13,.12],[.13,.06],[.2,.06],[.2,0]].forEach(p=>s.lineTo(p[0],p[1]));const m=new THREE.Mesh(new THREE.ExtrudeGeometry(s,{depth:.03,bevelEnabled:false}),M(0xf0e6d0));m.rotation.y=Math.PI/2;m.position.set(x-.015,.44,0);G.add(m)});pwin(G,-.24,.24,4,.3,.191,0);ppl(G,.36,.05,psign('EGON SCHIELE','#1a1a1a','#e8574a'),0,.16,.192)},
+'克魯姆洛夫區域博物館':G=>{Qpal(G,.62,.38,.38,0xf2d890,0x8a4a32,0,0,{n:5,rows:2});const a=new THREE.Mesh(new THREE.CircleGeometry(.05,10,0,Math.PI),M(0x4a2e1a));a.position.set(0,.18,.191);G.add(a);bx(G,.1,.1,.01,0x4a2e1a,0,.13,.191)},
+'Museum Fotoateliér Seidel':G=>{// 塞德爾攝影工作室博物館：新藝術風格住宅，屋頂有玻璃攝影棚
+ phouse(G,.46,.4,.4,0xe8dcc0,0xb5473a,0,0);const gl=new THREE.MeshStandardMaterial({color:0xbfe0f0,transparent:true,opacity:.6});const s=new THREE.Mesh(new THREE.BoxGeometry(.2,.1,.22),gl);s.position.set(.1,.55,0);G.add(s);ppl(G,.3,.05,psign('SEIDEL','#2a2a2a','#f2e2b0'),0,.16,.205)},
+'木筏博物館與聖約斯特教堂':G=>{// 聖約斯特小教堂（尖塔）與河邊的木筏
+ bx(G,.3,.28,.36,0xf0e6d0,-.12,.22,-.06);pgb(G,.38,.32,.16,0x8a4a32,-.12,.36,-.06,Math.PI/2);Qsq(G,.1,.42,0xf0e6d0,-.12,.16);cn(G,.07,.22,8,0x4a4a48,-.12,.61,.16);const raft=new THREE.Group();raft.position.set(.24,.09,.2);G.add(raft);for(let i=0;i<5;i++){const l=new THREE.Mesh(new THREE.CylinderGeometry(.02,.02,.36,6),M(0x9a6a3a));l.rotation.x=Math.PI/2;l.position.x=-.08+i*.04;raft.add(l)}Qfig(raft,0,.02,0,0x3a5a8a,.9)},
+'克魯姆洛夫巴士與火車站':G=>{// 巴士總站：雨棚、站牌與藍白區域巴士
+ bx(G,1.0,.02,.6,0x9a958a,0,.09,0);bx(G,.8,.02,.22,0xe8e8e4,0,.32,.12);for(let i=0;i<4;i++)cy(G,.01,.01,.22,6,0x5a5a5a,-.36+i*.24,.21,.21);ppl(G,.3,.05,psign('AUTOBUSOVÉ NÁDRAŽÍ','#1f5fa8','#ffffff'),0,.29,.232);Qbus(G,'c',0,-.16,0,1.4)},
+'CK 小鎮市區交通與停車':G=>{// P1 停車場：舊城外的大型停車場、P 標誌與停放的車
+ bx(G,1.0,.01,.7,0x7a7670,0,.085,0);for(let i=0;i<6;i++)bx(G,.005,.002,.16,0xffffff,-.4+i*.16,.091,-.15);const cs=[0xe8574a,0x3f7fc0,0xf4f4f4,0x2a2a2a,0x6bab5c];for(let i=0;i<5;i++){const c=new THREE.Group();c.position.set(-.32+i*.16,.09,-.15);G.add(c);bx(c,.1,.05,.18,cs[i],0,.03,0);bx(c,.08,.04,.09,0x2a3a4a,0,.07,-.01)}cy(G,.01,.01,.36,6,0x5a5a5a,.38,.26,.25);const p=ptx('ckP',64,64,(x,w)=>{x.fillStyle='#1f5fa8';x.fillRect(0,0,w,w);x.fillStyle='#fff';x.font='bold 46px sans-serif';x.textAlign='center';x.fillText('P',32,50)});ppl(G,.14,.14,p,.38,.48,.26)}
+});
+// 維也納主要地標：依實景重做（取代 Gemini 平台的簡化版；大摩天輪保留平台版，含轉動動畫與彩蛋）
+Object.assign(C4.v,{
+'美泉宮':G=>{// 美泉宮：「美泉宮黃」巴洛克宮殿，中央主樓＋兩翼前伸的榮譽庭院，灰綠屋頂、白色飾線、雙側弧形階梯
+ const Y=0xf2c14e,R=0x6f8a80,WH=0xfff6e2;bx(G,1.1,.3,.24,Y,0,.23,-.18);bx(G,1.12,.025,.26,WH,0,.39,-.18);Qhip(G,1.1,.24,.1,R,0,.4,-.18);pwin(G,-.5,.5,12,.21,-.059,0);pwin(G,-.5,.5,12,.33,-.059,0);
+ bx(G,.3,.34,.28,Y,0,.25,-.12);const s=new THREE.Shape();s.moveTo(-.15,0);s.lineTo(.15,0);s.lineTo(0,.08);s.lineTo(-.15,0);const pm=new THREE.Mesh(new THREE.ShapeGeometry(s),M(WH));pm.position.set(0,.42,.021);G.add(pm);for(let i=0;i<4;i++)cy(G,.012,.012,.22,6,WH,-.09+i*.06,.23,.03);
+ [-.48,.48].forEach(x=>{bx(G,.16,.26,.44,Y,x,.21,.06);Qhip(G,.16,.44,.08,R,x,.34,.06);for(let k=0;k<3;k++)win(G,x+(x<0?.081:-.081),.21,-.08+k*.14)});
+ [-1,1].forEach(s2=>{const st=new THREE.Mesh(new THREE.TorusGeometry(.1,.015,4,10,Math.PI),M(WH));st.rotation.x=-Math.PI/2;st.position.set(s2*.12,.1,.06);G.add(st)});bx(G,.7,.006,.3,0xd8ceb8,0,.087,.2)},
+'聖史蒂芬大教堂':G=>{// 聖史蒂芬大教堂：陡峭的人字紋彩磚屋頂、136 公尺高的哥德式南塔、北塔文藝復興圓頂、西面雙異教徒塔
+ const S=0xc8bca0,DK=0x6a6458;bx(G,.34,.28,.84,S,0,.22,-.02);const t=ptx('stephan',64,128,(x,w,h)=>{x.fillStyle='#e8c040';x.fillRect(0,0,w,h);for(let r=0;r<16;r++){x.fillStyle=r%3===0?'#1a1a1a':r%3===1?'#2f7a5a':'#f2e2b0';x.beginPath();for(let c=0;c<=4;c++){x.lineTo(c*16,r*8+(c%2?0:6))}for(let c=4;c>=0;c--)x.lineTo(c*16,r*8+4+(c%2?0:6));x.fill()}});Qtroof(G,.86,.36,.34,t,0,.36,-.02,Math.PI/2);
+ for(let i=0;i<5;i++){[-1,1].forEach(s=>{bx(G,.035,.24,.05,S,s*.18,.2,-.35+i*.16);cn(G,.025,.08,4,S,s*.18,.36,-.35+i*.16)})}
+ // 南塔
+ const T=new THREE.Group();T.position.set(.25,0,.05);G.add(T);Qsq(T,.17,.46,S,0,0);Qsq(T,.13,.24,S,0,0).position.y=.66;cy(T,.065,.075,.18,8,S,0,.87,0);cn(T,.07,.48,8,S,0,1.2,0);for(let k=0;k<4;k++){const a=k/4*6.283+.78;cn(T,.018,.12,4,S,Math.cos(a)*.08,.82,Math.sin(a)*.08)}bx(T,.006,.05,.006,0xd9b24a,0,1.46,0);
+ // 北塔（未完成，文藝復興圓頂）
+ Qsq(G,.15,.36,S,-.25,.0);cy(G,.06,.07,.06,8,S,-.25,.47,0);DM(G,.07,0x4f7a6a,-.25,.5,0);cn(G,.012,.06,6,0xd9b24a,-.25,.6,0);
+ [-.08,.08].forEach(x=>{cy(G,.035,.04,.34,8,S,x,.25,.43);cn(G,.042,.14,8,DK,x,.49,.43)});const rw=new THREE.Mesh(new THREE.CircleGeometry(.04,14),M(0x3a5a8a,0x3a5a8a));rw.position.set(0,.3,.402);G.add(rw);const a=new THREE.Mesh(new THREE.CircleGeometry(.05,12,0,Math.PI),M(0x2a2420));a.position.set(0,.15,.402);G.add(a);bx(G,.1,.07,.01,0x2a2420,0,.115,.402)},
+'藝術史博物館 KHM':G=>{// 藝術史博物館：新文藝復興長方形宮殿、中央八角形高鼓座綠色大圓頂、四角小圓頂
+ const W=0xe6d6b4,R=0x5f8a7a;bx(G,1.0,.36,.56,W,0,.26,-.02);bx(G,1.02,.04,.58,0xf4ead6,0,.46,-.02);bx(G,1.0,.08,.56,0xd8c8a4,0,.12,-.02);pwin(G,-.44,.44,9,.24,.262,0);pwin(G,-.44,.44,9,.36,.262,0);
+ bx(G,.3,.42,.6,W,0,.29,-.02);for(let i=0;i<4;i++)cy(G,.016,.016,.22,8,0xf6f0e2,-.09+i*.06,.31,.29);
+ cy(G,.15,.16,.24,8,W,0,.6,-.02);for(let k=0;k<8;k++){const a=k/8*6.283;win(G,Math.sin(a)*.152,.6,-.02+Math.cos(a)*.152)}const dm=new THREE.Mesh(new THREE.SphereGeometry(.16,8,10,0,6.283,0,1.5708),M(R));dm.scale.y=1.35;dm.position.set(0,.72,-.02);G.add(dm);cy(G,.035,.04,.08,8,W,0,.96,-.02);DM(G,.04,R,0,1.0,-.02);Qfig(G,0,1.03,-.02,0xd9b24a,.6);
+ [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([a,b])=>{cy(G,.06,.06,.06,8,W,a*.42,.51,b*.2-.02);DM(G,.06,R,a*.42,.54,b*.2-.02)})},
+'美景宮 Belvedere':G=>{// 上美景宮：白色巴洛克宮殿，中央凸出大廳與多層階梯狀綠色銅屋頂、四角八角亭，前方倒影池
+ const W=0xf6f0e2,R=0x5f9a7a;bx(G,1.08,.3,.3,W,0,.23,-.14);pwin(G,-.48,.48,12,.2,.011,0);pwin(G,-.48,.48,12,.31,.011,0);
+ [[-.36,.22,.14],[.36,.22,.14],[-.16,.26,.18],[.16,.26,.18]].forEach(([x,w,h])=>{const m=Qhip(G,w,.3,h,R,x,.38,-.14);m.scale.z*=1});
+ bx(G,.28,.38,.36,W,0,.27,-.1);const c=new THREE.Shape();c.moveTo(-.14,0);c.lineTo(.14,0);c.quadraticCurveTo(.1,.14,0,.16);c.quadraticCurveTo(-.1,.14,-.14,0);const cm=new THREE.Mesh(new THREE.ShapeGeometry(c),M(W));cm.position.set(0,.46,.081);G.add(cm);Qhip(G,.28,.36,.2,R,0,.46,-.1);for(let i=0;i<3;i++){const a=new THREE.Mesh(new THREE.CircleGeometry(.035,10,0,Math.PI),M(0x3a3a3a));a.position.set(-.08+i*.08,.17,.082);G.add(a);bx(G,.07,.06,.01,0x3a3a3a,-.08+i*.08,.14,.082)}
+ [-.54,.54].forEach(x=>{cy(G,.09,.09,.36,8,W,x,.26,-.14);const d=new THREE.Mesh(new THREE.SphereGeometry(.1,8,8,0,6.283,0,1.5708),M(R));d.scale.y=1.4;d.position.set(x,.44,-.14);G.add(d);cn(G,.01,.06,6,0xd9b24a,x,.6,-.14)});
+ const pool=new THREE.Mesh(new THREE.BoxGeometry(.6,.012,.22),new THREE.MeshStandardMaterial({color:0x7ab8d8,roughness:.1,metalness:.2}));pool.position.set(0,.092,.24);G.add(pool);bx(G,.66,.01,.28,0xd8d0c0,0,.086,.24)},
+'霍夫堡皇宮':G=>{// 霍夫堡：新王宮（Neue Burg）弧形柱廊立面、聖米歇爾翼綠色圓頂，英雄廣場上的騎馬像
+ const W=0xece2cc,R=0x5f8a7a;const arc=new THREE.Mesh(new THREE.CylinderGeometry(.62,.62,.34,24,1,true,Math.PI*.72,Math.PI*.56),new THREE.MeshStandardMaterial({color:W,side:THREE.DoubleSide}));arc.position.set(0,.25,.32);G.add(arc);const top=new THREE.Mesh(new THREE.CylinderGeometry(.64,.64,.03,24,1,true,Math.PI*.72,Math.PI*.56),new THREE.MeshStandardMaterial({color:0xf6f0e2,side:THREE.DoubleSide}));top.position.set(0,.43,.32);G.add(top);
+ for(let i=0;i<13;i++){const a=Math.PI*.72+Math.PI*.56*i/12;cy(G,.014,.014,.2,6,0xf6f0e2,Math.sin(a)*.6,.29,.32+Math.cos(a)*.6);win(G,Math.sin(a)*.625,.18,.32+Math.cos(a)*.625)}
+ bx(G,.36,.36,.24,W,-.1,.26,-.38);cy(G,.11,.12,.1,12,W,-.1,.49,-.38);const dm=new THREE.Mesh(new THREE.SphereGeometry(.12,14,8,0,6.283,0,1.5708),M(R));dm.scale.y=1.3;dm.position.set(-.1,.54,-.38);G.add(dm);cn(G,.015,.1,6,0xd9b24a,-.1,.75,-.38);
+ const H=new THREE.Group();H.position.set(.05,.08,.12);G.add(H);bx(H,.14,.08,.08,0xb8b0a0,0,.04,0);const D=0x3a4a40;bx(H,.04,.04,.1,D,0,.12,0);const nk=bx(H,.025,.06,.025,D,0,.17,.05);nk.rotation.x=-.9;Qfig(H,0,.13,-.01,D,.6)},
+'國家歌劇院':G=>{// 國家歌劇院：新文藝復興，正面兩層拱廊（五拱敞廊）、陡峭綠色銅屋頂、屋頂兩側青銅騎馬像、後方舞台塔
+ const W=0xe6d8b8,R=0x5f8a7a;bx(G,.8,.4,.62,W,0,.28,-.04);bx(G,.82,.03,.64,0xf4ead6,0,.49,-.04);const rf=Qhip(G,.8,.62,.18,R,0,.5,-.04);
+ bx(G,.5,.42,.16,W,0,.29,.32);for(let i=0;i<5;i++){const x=-.2+i*.1;[.15,.33].forEach((y,j)=>{const a=new THREE.Mesh(new THREE.CircleGeometry(.035,10,0,Math.PI),M(j?0x5a4a3a:0x2a2420));a.position.set(x,y+.04,.401);G.add(a);bx(G,.07,.08,.01,j?0x5a4a3a:0x2a2420,x,y,.401)})}bx(G,.52,.03,.18,0xf4ead6,0,.515,.32);
+ [-.22,.22].forEach(x=>{const H=new THREE.Group();H.position.set(x,.53,.32);G.add(H);const D=0x3a5a4a;bx(H,.025,.025,.08,D,0,.03,0);Qfig(H,0,.03,0,D,.5);[-1,1].forEach(s=>{const w=bx(H,.04,.004,.02,D,s*.025,.06,-.02);w.rotation.z=s*.6})});
+ bx(G,.5,.24,.3,W,0,.62,-.2);pgb(G,.52,.32,.14,R,0,.74,-.2);pwin(G,-.34,-.34,1,.28,.27,0);pwin(G,.34,.34,1,.28,.27,0)},
+'卡爾教堂':G=>{// 卡爾教堂：巨大橢圓綠色圓頂、希臘神殿式門廊、兩側刻有浮雕的凱旋柱、左右鐘樓亭，前方水池
+ const W=0xf2ead6,R=0x5f9a7a;bx(G,.7,.28,.32,W,0,.22,-.12);cy(G,.2,.21,.22,16,W,0,.47,-.14);for(let k=0;k<8;k++){const a=k/8*6.283;win(G,Math.sin(a)*.205,.47,-.14+Math.cos(a)*.205)}const dm=new THREE.Mesh(new THREE.SphereGeometry(.21,16,10,0,6.283,0,1.5708),M(R));dm.scale.y=1.5;dm.position.set(0,.58,-.14);G.add(dm);cy(G,.04,.045,.1,8,W,0,.92,-.14);DM(G,.045,R,0,.97,-.14);bx(G,.006,.05,.006,0xd9b24a,0,1.04,-.14);
+ for(let i=0;i<6;i++)cy(G,.016,.018,.22,8,0xfff8ea,-.12+i*.048,.19,.08);const s=new THREE.Shape();s.moveTo(-.15,0);s.lineTo(.15,0);s.lineTo(0,.08);s.lineTo(-.15,0);const pm=new THREE.Mesh(new THREE.ExtrudeGeometry(s,{depth:.06,bevelEnabled:false}),M(W));pm.position.set(0,.3,.04);G.add(pm);bx(G,.32,.03,.08,W,0,.31,.07);
+ const sp=ptx('karlcol',32,128,(x,w,h)=>{x.fillStyle='#f2ead6';x.fillRect(0,0,w,h);x.strokeStyle='#b8a888';x.lineWidth=3;for(let i=-4;i<16;i++){x.beginPath();x.moveTo(0,i*10);x.lineTo(w,i*10+10);x.stroke()}});[-.27,.27].forEach(x=>{const c=new THREE.Mesh(new THREE.CylinderGeometry(.04,.045,.6,12),new THREE.MeshStandardMaterial({map:sp}));c.position.set(x,.38,.08);G.add(c);cy(G,.05,.05,.03,10,W,x,.69,.08);cn(G,.025,.06,8,0xd9b24a,x,.74,.08)});
+ [-.42,.42].forEach(x=>{Qsq(G,.12,.36,W,x,-.12);const r=new THREE.Mesh(new THREE.SphereGeometry(.07,10,6,0,6.283,0,1.5708),M(R));r.scale.y=.8;r.position.set(x,.44,-.12);G.add(r)});
+ const pool=new THREE.Mesh(new THREE.BoxGeometry(.7,.012,.18),new THREE.MeshStandardMaterial({color:0x7ab8d8,roughness:.1,metalness:.2}));pool.position.set(0,.092,.34);G.add(pool);bx(G,.76,.01,.24,0xd8d0c0,0,.086,.34)},
+'百水公寓':G=>{// 百水公寓：彩色拼貼立面、不規則窗戶、金色洋蔥頂與屋頂上的樹
+ const t=ptx('hundert',128,128,(x,w,h)=>{const cs=['#e8574a','#f2c230','#3f7fc0','#f4f0e6','#6bab5c','#e88aa0','#c8a080'];for(let r=0;r<6;r++)for(let c=0;c<4;c++){x.fillStyle=cs[(r*3+c*5)%cs.length];x.fillRect(c*32+((r%2)*6-3),r*22,34,22)}x.strokeStyle='#2a2a2a';x.lineWidth=2;for(let i=0;i<5;i++){x.beginPath();x.moveTo(0,i*26+10);x.bezierCurveTo(40,i*26,80,i*26+20,w,i*26+8);x.stroke()}for(let i=0;i<20;i++){x.fillStyle=['#2a3a4a','#ffe6a0'][i%2];x.fillRect(6+(i*29)%110,6+(i*41)%110,10,12)}});
+ const tm=new THREE.MeshStandardMaterial({map:t,roughness:.7});[[-.2,.44,.34],[.14,.56,.32],[.36,.38,.28]].forEach(([x,h,d],i)=>{const b=new THREE.Mesh(new THREE.BoxGeometry(.3,h,d),[tm,tm,M(0x6aa456),M(0x6aa456),tm,tm]);b.position.set(x,.08+h/2,-.02+i*.02);G.add(b);Qtree(G,x+.05,-.02,.7);if(i===1)Qtree(G,x-.08,.05,.6)});
+ [[.14,.64],[-.2,.52]].forEach(([x,y])=>{cy(G,.03,.035,.05,8,0xf4f0e6,x,y+.025,.1);Qonion(G,.045,0xe8b830,x,y+.05,.1)})},
+'市政廳廣場':G=>{// 維也納市政廳：新哥德式立面、98 公尺中央塔（頂端「市政廳人」騎士像）、兩側四座小塔、前方公園
+ const W=0xe0d6c0,DK=0x5a5a58;bx(G,1.0,.32,.34,W,0,.24,-.12);pgb(G,1.02,.36,.14,DK,0,.4,-.12);for(let i=0;i<9;i++){const x=-.44+i*.11;win(G,x,.22,.051);win(G,x,.34,.051);cn(G,.015,.06,4,W,x,.43,.05)}
+ for(let i=0;i<7;i++){const a=new THREE.Mesh(new THREE.CircleGeometry(.035,8,0,Math.PI),M(0x3a3430));a.position.set(-.3+i*.1,.12,.052);G.add(a)}
+ Qsq(G,.16,.76,W,0,-.04);for(let k=0;k<3;k++)bx(G,.17,.015,.17,0xc8bca0,0,.32+k*.18,-.04);cy(G,.06,.07,.14,8,W,0,.91,-.04);cn(G,.07,.26,8,DK,0,1.11,-.04);Qfig(G,0,1.24,-.04,0x3a4a40,.9);const ck=new THREE.Mesh(new THREE.CircleGeometry(.04,14),M(0xffffff));ck.position.set(0,.7,.041);G.add(ck);
+ [[-.3,.5],[-.44,.42],[.3,.5],[.44,.42]].forEach(([x,h])=>{Qsq(G,.08,h,W,x,-.04);cn(G,.05,.16,4,DK,x,.08+h+.08,-.04,Math.PI/4)});
+ cy(G,.46,.48,.015,20,0x6aa456,0,.086,.34).scale.z=.4;[-.36,-.12,.12,.36].forEach(x=>Qtree(G,x,.36,.9))}
+});
+const CITY3D={p:PRG3D,v:C4.v,b:C4.b,k:C4.k,c:C4.c};
+// 車輛實際行駛軌跡（含轉彎曲線與靠右車道）取樣成點雲，供建築物擺放時避讓
+const VCL={};
+function vehCloud(id){if(VCL[id])return VCL[id];const L=LAY[id];if(!L)return null;const pp=L.pp,LO=L.road?L.road.asphalt/4:(id==='v'&&typeof PF==='function'&&PF('v')&&PF('v').roadSpec?PF('v').roadSpec.asphalt/4:(typeof S2RDS!=='undefined'?S2RDS.asphalt/4:.11)),G=new Map(),C=.3,key=(x,z)=>Math.floor(x/C)+','+Math.floor(z/C);
+ const tn=(u,v)=>{const d=Math.hypot(v[0]-u[0],v[1]-u[1])||1;return[(v[0]-u[0])/d,(v[1]-u[1])/d]};
+ const add=(x,z)=>{const k=key(x,z);let a=G.get(k);if(!a)G.set(k,a=[]);a.push(x,z)};
+ L.adj.forEach((nb,a)=>nb.forEach(b=>{const prevs=L.adj[a].length?L.adj[a]:[-1],nexts=L.adj[b].length?L.adj[b]:[a];prevs.forEach(pv=>nexts.forEach(nx=>{const A=pp[a],B=pp[b],Cn=pp[nx],P0=pv>=0?pp[pv]:null,l=Math.hypot(B[0]-A[0],B[1]-A[1])||1,t0=P0&&pv!==b?tn(P0,B):tn(A,B),t1=tn(A,Cn),k=Math.min(l*.55,.32);
+  const n=Math.max(4,Math.ceil(l/.08));for(let i=0;i<=n;i++){const t=i/n,t2=t*t,t3=t2*t,x=(2*t3-3*t2+1)*A[0]+(t3-2*t2+t)*k*t0[0]+(-2*t3+3*t2)*B[0]+(t3-t2)*k*t1[0],z=(2*t3-3*t2+1)*A[1]+(t3-2*t2+t)*k*t0[1]+(-2*t3+3*t2)*B[1]+(t3-t2)*k*t1[1],dx=(6*t2-6*t)*A[0]+(3*t2-4*t+1)*k*t0[0]+(-6*t2+6*t)*B[0]+(3*t2-2*t)*k*t1[0],dz=(6*t2-6*t)*A[1]+(3*t2-4*t+1)*k*t0[1]+(-6*t2+6*t)*B[1]+(3*t2-2*t)*k*t1[1],h=Math.atan2(dx,dz),cx=x-Math.cos(h)*LO,cz=z+Math.sin(h)*LO,sh=Math.sin(h),ch=Math.cos(h);for(let b=-.31*VSC;b<=.31*VSC+.001;b+=.12)add(cx+sh*b,cz+ch*b)/* 連長電車的剛體車身一起取樣：轉彎時車頭車尾會甩出曲線外 */}}))}));
+ return VCL[id]={G,C,key}}
+function vehClear(id,x,z,r){const V=vehCloud(id);if(!V)return true;const c0=Math.floor((x-r)/V.C),c1=Math.floor((x+r)/V.C),d0=Math.floor((z-r)/V.C),d1=Math.floor((z+r)/V.C),r2=r*r;for(let i=c0;i<=c1;i++)for(let j=d0;j<=d1;j++){const a=V.G.get(i+','+j);if(!a)continue;for(let q=0;q<a.length;q+=2){const dx=a[q]-x,dz=a[q+1]-z;if(dx*dx+dz*dz<r2)return false}}return true}
+// 景點模型依周圍淨空自動縮小：整個模型的地面投影都不能壓到車道或河面
+function fitFoot(o,id,cx,cz){const L=LAY[id],rv=RVP[id];if(!L||!rv)return 1;const RW=(L.road?L.road.asphalt/2+(L.road.sidewalk||0):.325)+.055;/* 連人行道與外側的紅綠燈一起避開 */
+ const sd=(x,z,a,b)=>{const dx=b[0]-a[0],dz=b[1]-a[1],t=Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz||1)));return Math.hypot(x-a[0]-dx*t,z-a[1]-dz*t)};
+ const ok=(x,z)=>{if(!window.NOVC&&!vehClear(id,x,z,.125))return false;for(const e of L.E)if(sd(x,z,L.pp[e[0]],L.pp[e[1]])<RW)return false;for(let i=0;i<rv.length-1;i++)if(sd(x,z,[rv[i].x,rv[i].z],[rv[i+1].x,rv[i+1].z])<.3)return false;return true};
+ const p0=o.parent;if(p0)p0.remove(o);const px=o.position.x,pz=o.position.z;o.updateMatrixWorld(true);const bb=new THREE.Box3().setFromObject(o);if(p0)p0.add(o);if(bb.isEmpty())return 1;
+ const pts=[];for(const fx of [0,.25,.5,.75,1])for(const fz of [0,.25,.5,.75,1])pts.push([bb.min.x+(bb.max.x-bb.min.x)*fx-px,bb.min.z+(bb.max.z-bb.min.z)*fz-pz]);
+ for(let s=1;s>=.42;s-=.04){if(pts.every(q=>ok(cx+q[0]*s,cz+q[1]*s))){if(s<1)o.scale.multiplyScalar(s);return s}}o.scale.multiplyScalar(.42);return .42}
+function model(p,i,c){const G=new THREE.Group(),t=p[1],v=i%4;if(brDup(p))return G;cy(G,.44,.48,.08,12,0xe8d3a0,0,.04,0);const C3=typeof CITY3D!=='undefined'&&CITY3D[c.id];if(C3&&C3[p[2]]){C3[p[2]](G,c);if(t==='r'){cy(G,.016,.016,.62,5,0x5a3a22,.44,.39,-.2);const m=new THREE.Mesh(new THREE.PlaneGeometry(.3,.3),emojiMat(p[3]));m.position.set(.44,.82,-.2);G.add(m);signs.push(m)}else lab(G,p);G.position.y=-.9;G.scale.setScalar(MSC);return G}if(t==='w'){S2kiosk(G,1,0,0).position.y=.08;G.position.y=-.9;G.scale.setScalar(.9);return G}
  if(t==='r'){cy(G,.03,.03,.5,5,0x8a5a35,0,.3,0);const m=new THREE.Mesh(new THREE.PlaneGeometry(1,1),emojiMat(p[3]));m.position.y=.85;G.add(m);signs.push(m);G.position.y=-.9;G.scale.setScalar(.9);return G}
  {const pfG=typeof PFlandmark==='function'?PFlandmark(c,p,i):null;if(pfG)return pfG}const ik=!LMK[p[2]]&&icoOf(p);if(ik){const im=IMG[ik],w=ik==='rest'?1.05:ik==='church'?.95:1.5,h=w*im.h/im.w,m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:TEX[ik],transparent:true,alphaTest:.06,side:THREE.DoubleSide}));m.position.y=.1+h/2;G.add(m);signs.push(m);lab(G,p);G.position.y=-.9;G.scale.setScalar(.9);return G}
- if(t==='s'&&LMK[p[2]]){LMK[p[2]](G,c);lab(G,p);G.position.y=-.9;G.scale.setScalar(.82);return G}
+ if(t==='s'&&LMK[p[2]]){LMK[p[2]](G,c);lab(G,p);G.position.y=-.9;G.scale.setScalar(MSC);return G}
  if(t==='r'){bx(G,.7,.4,.5,0xf3e3bd,0,.28,0);bx(G,.82,.06,.62,[0xe8574a,0x3fb5a8,0x2f6f9f,0xc8553d][v],0,.52,0);win(G,-.2,.28,.26);win(G,.2,.28,.26);
   const dm=M(0xfff8ea);dm.side=THREE.DoubleSide;const bw=new THREE.Mesh(new THREE.SphereGeometry(.27,16,8,0,6.283,1.5708,1.5708),dm);bw.position.y=.88;G.add(bw);
   cy(G,.25,.25,.03,16,[0xc8803a,0xe9c26a,0xd9704a,0xf0e0b0][v],0,.84,0);for(let k=0;k<4;k++)bx(G,.05,.03,.05,[0x6bab5c,0xf8f0d8,0xe8574a,0x6bab5c][k],Math.cos(k*1.6)*.12,.87,Math.sin(k*1.6)*.12);
@@ -76,6 +580,31 @@ lab(G,p);
  G.position.y=-.9;G.scale.setScalar(.82);return G}
 const DM=(G,r,col,x,y,z)=>{const d=new THREE.Mesh(new THREE.SphereGeometry(r,14,8,0,6.283,0,1.5708),M(col));d.position.set(x,y,z);d.castShadow=true;G.add(d);return d};
 const LMK={
+// 布拉格國立歌劇院（Státní opera，1888，Fellner & Helmer）：新文藝復興立面——粗石底層三拱入口、二樓六柱敞廊、三角山牆浮雕、
+// 山牆頂上酒神與塔利亞雕像群、兩側飛馬雕像、四坡石板屋頂與後方舞台塔；面朝 +z
+'布拉格國立歌劇院':G=>{const CR=0xeadfc6,RU=0xd2c19c,WH=0xf8f3e6,RF=0x56656a,ST=0xb8ab8c,DK=0x3a2f28,GD=0xc9a44a;
+ bx(G,1.2,.16,.72,RU,0,.16,0);for(let i=0;i<5;i++)bx(G,1.205,.006,.725,0xc0ae86,0,.1+i*.03,0);
+ bx(G,1.16,.2,.68,CR,0,.34,0);bx(G,1.22,.03,.74,WH,0,.455,0);bx(G,1.2,.012,.72,WH,0,.245,0);
+ [-1,1].forEach(s=>{bx(G,.22,.38,.07,CR,s*.49,.27,.36);bx(G,.24,.03,.09,WH,s*.49,.455,.36);[-.08,.08].forEach(o=>bx(G,.018,.2,.012,WH,s*.49+o,.345,.4));win(G,s*.49,.34,.401);bx(G,.08,.09,.01,DK,s*.49,.16,.401);
+  [.31,.21].forEach(x=>{win(G,s*x,.34,.345);bx(G,.06,.08,.01,DK,s*x,.16,.361)});bx(G,.2,.035,.02,WH,s*.49,.495,.37);for(let k=-2;k<=2;k++)bx(G,.012,.03,.012,WH,s*.49+k*.04,.49,.375)});
+ bx(G,.6,.16,.18,RU,0,.16,.43);[-.17,0,.17].forEach(x=>{bx(G,.1,.09,.012,DK,x,.13,.525);const a=new THREE.Mesh(new THREE.CircleGeometry(.05,12,0,Math.PI),M(DK));a.position.set(x,.175,.532);G.add(a)});
+ bx(G,.64,.025,.2,WH,0,.252,.43);for(let k=-6;k<=6;k++)bx(G,.012,.035,.012,WH,k*.048,.282,.525);bx(G,.62,.01,.014,WH,0,.3,.525);
+ bx(G,.52,.18,.02,CR,0,.345,.36);[-.12,0,.12].forEach(x=>win(G,x,.34,.372));
+ [-.25,-.15,-.05,.05,.15,.25].forEach(x=>{cy(G,.017,.02,.18,10,WH,x,.355,.5);bx(G,.045,.015,.045,WH,x,.44,.5);bx(G,.045,.012,.045,WH,x,.27,.5)});
+ bx(G,.64,.045,.2,WH,0,.468,.43);bx(G,.6,.012,.004,GD,0,.468,.531);
+ const sh=new THREE.Shape();sh.moveTo(-.33,0);sh.lineTo(.33,0);sh.lineTo(0,.15);sh.lineTo(-.33,0);const pg=new THREE.ExtrudeGeometry(sh,{depth:.19,bevelEnabled:false});pg.translate(0,0,-.095);const pd=new THREE.Mesh(pg,M(WH));pd.position.set(0,.49,.43);pd.castShadow=true;G.add(pd);
+ const ty=new THREE.Shape();ty.moveTo(-.26,0);ty.lineTo(.26,0);ty.lineTo(0,.11);ty.lineTo(-.26,0);const tm=new THREE.Mesh(new THREE.ShapeGeometry(ty),M(GD));tm.position.set(0,.505,.527);G.add(tm);
+ // 山牆浮雕（奧菲斯與里拉琴，金色）
+ const ly=new THREE.Mesh(new THREE.TorusGeometry(.022,.005,5,12,Math.PI),M(0xe8c868));ly.position.set(0,.53,.53);G.add(ly);[-.1,.1].forEach(x=>{cy(G,.008,.01,.045,6,0xe8c868,x,.53,.53)});
+ // 屋頂：四坡石板屋頂＋後方舞台塔
+ const rf=cn(G,.62,.24,4,RF,0,.59,-.02,Math.PI/4);rf.scale.set(1.32,1,.8);bx(G,.62,.24,.3,CR,0,.58,-.2);bx(G,.66,.025,.34,WH,0,.705,-.2);const r2=cn(G,.3,.12,4,RF,0,.775,-.2,Math.PI/4);r2.scale.set(1.45,1,.75);
+ // 雕像：山牆頂酒神與塔利亞、山牆兩端飛馬
+ const fig=(x,y,z,ry,c)=>{const S=new THREE.Group();S.position.set(x,y,z);S.rotation.y=ry;G.add(S);cy(S,.012,.022,.07,7,c,0,.035,0);const hh=new THREE.Mesh(new THREE.SphereGeometry(.014,8,6),M(c));hh.position.y=.083;S.add(hh);const ar=bx(S,.006,.045,.006,c,.016,.075,.008);ar.rotation.z=-.7;return S};
+ bx(G,.14,.02,.06,ST,0,.645,.43);fig(-.03,.655,.43,0,ST);const th=fig(.03,.655,.43,0,ST);bx(th,.004,.004,.03,GD,.026,.1,.02);
+ const peg=(x,s)=>{const P=new THREE.Group();P.position.set(x,.515,.43);P.rotation.y=s>0?-Math.PI/2:Math.PI/2;G.add(P);bx(P,.03,.02,.06,ST,0,.01,0);bx(P,.026,.03,.06,ST,0,.035,0);const nk=bx(P,.016,.04,.016,ST,0,.065,.025);nk.rotation.x=.5;bx(P,.016,.016,.03,ST,0,.087,.04);
+  [-1,1].forEach(w=>{const wg=bx(P,.05,.004,.04,ST,w*.028,.06,-.005);wg.rotation.z=w*.7});[-1,1].forEach(w=>[-1,1].forEach(f=>bx(P,.006,.03,.006,ST,w*.009,.035,f*.022)))};
+ peg(-.31,-1);peg(.31,1);
+ [-.56,.56].forEach(x=>[-.3,.3].forEach(z=>{bx(G,.03,.04,.03,WH,x,.49,z);fig(x,.51,z,0,ST).scale.setScalar(.7)}))},
 '國會大廈':G=>{bx(G,1.3,.3,.4,0xe9e1cf,0,.25,0);bx(G,.5,.34,.5,0xe9e1cf,0,.28,0);cy(G,.22,.26,.35,12,0xf0e8d6,0,.62,0);DM(G,.24,0xb5473a,0,.8,0);cn(G,.05,.3,6,0xd9c7a0,0,1.15,0);[-.6,-.4,.4,.6].forEach(x=>{cy(G,.04,.05,.34,6,0xe9e1cf,x,.55,.12);cn(G,.05,.18,6,0xb5473a,x,.8,.12)});[-.3,.3].forEach(x=>cn(G,.08,.3,6,0x6a7f9a,x,.62,0))},
 '布拉格城堡':G=>{bx(G,1.2,.3,.35,0xf0e0b0,0,.25,-.12);bx(G,.45,.5,.4,0xe6dcc4,.1,.4,.12);[-.1,.1].forEach(x=>{bx(G,.13,.9,.13,0xdcd2bb,x+.1,.65,.35);cn(G,.12,.45,4,0x5f7a6a,x+.1,1.35,.35,Math.PI/4)});cn(G,.3,.25,4,0x6a7f9a,.1,.78,.12,Math.PI/4)},
 '舊城廣場與天文鐘':G=>{bx(G,.4,1.1,.4,0xe6dcc4,0,.6,0);cn(G,.3,.5,4,0x5f7a6a,0,1.4,0,Math.PI/4);cy(G,.14,.14,.04,20,0x1f3a6a,0,.95,.21).rotation.x=Math.PI/2;cy(G,.17,.17,.03,20,0xd9b24a,0,.95,.2).rotation.x=Math.PI/2;bx(G,.25,.5,.25,0xd9c7a0,-.35,.35,0);cn(G,.2,.4,4,0x6a3a3a,-.35,.8,0,Math.PI/4)},
@@ -100,6 +629,11 @@ function addHat(hd,t,col,m){const add=(geo,y,z,rx)=>{const o=new THREE.Mesh(geo,
  else if(t==='straw'){add(new THREE.CylinderGeometry(.16,.16,.008,20),.05);const c=new THREE.Mesh(new THREE.CylinderGeometry(.07,.08,.06,14),m(col));c.position.y=.08;hd.add(c);const b=new THREE.Mesh(new THREE.CylinderGeometry(.081,.081,.015,14),m(0x8a3a2a));b.position.y=.062;hd.add(b)}
  else if(t==='beanie'){const d=new THREE.Mesh(new THREE.SphereGeometry(.082,14,8,0,6.283,0,1.7),m(col));d.position.y=.01;hd.add(d);add(new THREE.SphereGeometry(.025,8,6),.09)}
  else if(t==='bucket'){add(new THREE.CylinderGeometry(.065,.08,.06,14),.07);add(new THREE.CylinderGeometry(.12,.12,.008,18),.042)}}
+const MSC=1.25;/* 景點、博物館、餐廳模型的縮放：建築要明顯大於街道 */
+// 城市裡的人縮放比例：mkPerson 原高約 0.60；街上行人約 0.3 高
+const PSC=.38;
+// 城內車輛放大倍率（汽車、公車、電車、馬車；維也納平台造型原尺寸的 2 倍）
+const VSC=1.4;
 function mkPerson(sk,sh,pn,hr,st,hat,out,hatType){const g=new THREE.Group(),tor=new THREE.Group();tor.position.y=.2;g.add(tor);const m=c=>M(c);
  const body=new THREE.Mesh(new THREE.CylinderGeometry(.062,.07,.2,10),m(sh));body.position.y=.1;tor.add(body);
  const sho=new THREE.Mesh(new THREE.SphereGeometry(.07,10,8),m(sh));sho.scale.set(1.15,.45,.7);sho.position.y=.19;tor.add(sho);
@@ -121,35 +655,112 @@ const GLS=new THREE.MeshStandardMaterial({color:0x1d2a3a,roughness:.2,metalness:
 function mkCar(col){const g=new THREE.Group();bx(g,.4,.1,.19,col,0,.1,0);bx(g,.22,.09,.17,col,-.02,.19,0);const gl=new THREE.Mesh(new THREE.BoxGeometry(.2,.06,.175),GLS);gl.position.set(-.02,.19,0);g.add(gl);
  [[-.13,-.1],[.13,-.1],[-.13,.1],[.13,.1]].forEach(p=>{const w=new THREE.Mesh(new THREE.CylinderGeometry(.045,.045,.04,10),M(0x1a1a1a));w.rotation.x=Math.PI/2;w.position.set(p[0],.045,p[1]);g.add(w)});
  [-.08,.08].forEach(z=>{const l=new THREE.Mesh(new THREE.BoxGeometry(.015,.03,.04),BM(0xfff2b0));l.position.set(.205,.1,z);g.add(l)});g.traverse(o=>{o.castShadow=false});return g}
-function mkTrain(col,nc){const cars=[];for(let j=0;j<(nc||4);j++){const G=new THREE.Group(),cab=j===0||j===(nc||4)-1,len=cab?.7:.68;bx(G,len,.28,.3,cab?col:0xf4f1e8,0,.26,0);bx(G,len-.06,.07,.31,0x1d2a3a,0,.32,0).material=GLS;bx(G,len,.05,.3,col,0,.18,0);bx(G,len-.1,.04,.28,0x8a929c,0,.42,0);
+// ---------- 城際彩繪列車：每列車一個主題，車身側面貼彩繪（窗帶下方），車身底色跟著主題 ----------
+const TRTH=[
+ {k:'mozart',n:'莫札特音樂列車',base:0xe0102e,stripe:0xffd23a},
+ {k:'prague',n:'布拉格城堡夜景列車',base:0x2a4ad0,stripe:0xffd23a},
+ {k:'paprika',n:'匈牙利紅椒刺繡列車',base:0xff4a2a,stripe:0x1fa03a},
+ {k:'danube',n:'藍色多瑙河列車',base:0x1a8ae0,stripe:0xffe14a},
+ {k:'klimt',n:'金色馬賽克列車',base:0xffc400,stripe:0xd02a8a},
+ {k:'rose',n:'五瓣玫瑰列車',base:0xffb8c8,stripe:0xe0103a},
+ {k:'wine',n:'葡萄酒莊列車',base:0xa0208a,stripe:0xffd23a},
+ {k:'regio',n:'RegioJet 黃色列車',base:0xffe000,stripe:0x2a2a8a},
+ {k:'xmas',n:'聖誕市集列車',base:0x10a050,stripe:0xff2a3a},
+ {k:'hundert',n:'百水彩色列車',base:0xff5aa0,stripe:0x1f6fd0},
+ {k:'sacher',n:'薩赫蛋糕列車',base:0xff5ab0,stripe:0x7a20d0},
+ {k:'spa',n:'溫泉浴場列車',base:0x10d0d0,stripe:0xff3a8a},
+ {k:'puppet',n:'布拉格木偶劇列車',base:0x8a3ac8,stripe:0xf2c230},
+ {k:'beer',n:'捷克啤酒列車',base:0xff9a00,stripe:0x1f50d0}];
+const TRTX={};
+function trTex(k){if(TRTX[k])return TRTX[k];const c=document.createElement('canvas');c.width=448;c.height=96;const x=c.getContext('2d'),W=448,H=96,T=TRTH.find(t=>t.k===k);
+ const hex=v=>'#'+v.toString(16).padStart(6,'0');x.fillStyle=hex(T.base);x.fillRect(0,0,W,H);
+ const star=(cx,cy,r,col,n)=>{x.fillStyle=col;x.beginPath();for(let i=0;i<n*2;i++){const a=i*Math.PI/n-Math.PI/2,rr=i%2?r*.45:r;x.lineTo(cx+Math.cos(a)*rr,cy+Math.sin(a)*rr)}x.fill()};
+ if(k==='mozart'){x.fillStyle='#fff';x.fillRect(0,26,W,44);x.strokeStyle='#1a1a1a';x.lineWidth=1.5;for(let i=0;i<5;i++){x.beginPath();x.moveTo(0,32+i*8);x.lineTo(W,32+i*8);x.stroke()}
+  x.fillStyle='#1a1a1a';for(let i=0;i<12;i++){const nx=40+i*34,ny=36+((i*5)%5)*6;x.beginPath();x.ellipse(nx,ny,5,4,-.4,0,7);x.fill();x.fillRect(nx+4,ny-22,2,22);if(i%3===0)x.fillRect(nx+4,ny-22,10,3)}
+  x.fillStyle='#d9ae3a';x.font='bold 40px serif';x.fillText('𝄞',6,68);}
+ else if(k==='prague'){x.fillStyle='#0f1f40';x.fillRect(0,0,W,H);for(let i=0;i<30;i++)star((i*61)%W,6+(i*17)%24,2.2,'#fff3c4',4);
+  x.fillStyle='#e8c060';x.beginPath();x.moveTo(0,H);const sky=[[0,70],[40,62],[60,50],[70,30],[80,50],[110,56],[130,40],[138,14],[146,40],[170,52],[210,48],[230,36],[238,22],[246,36],[280,54],[320,46],[340,58],[380,50],[400,60],[448,64]];sky.forEach(p=>x.lineTo(p[0],p[1]));x.lineTo(W,H);x.fill();
+  x.fillStyle='#ffe9a8';for(let i=0;i<20;i++)x.fillRect(20+i*21,72+(i%3)*5,4,6);}
+ else if(k==='paprika'){x.fillStyle='#c0281e';x.fillRect(0,0,W,10);x.fillRect(0,H-10,W,10);x.fillStyle='#2f7a3a';x.fillRect(0,10,W,5);x.fillRect(0,H-15,W,5);
+  for(let i=0;i<9;i++){const cx=26+i*50,cy=48,cols=['#c0281e','#2f6fb0','#e8a020','#c0281e'];for(let p=0;p<6;p++){const a=p/6*6.283;x.fillStyle=cols[(i+p)%4];x.beginPath();x.ellipse(cx+Math.cos(a)*11,cy+Math.sin(a)*11,8,5,a,0,7);x.fill()}x.fillStyle='#f2c230';x.beginPath();x.arc(cx,cy,5,0,7);x.fill();
+   x.fillStyle='#c0281e';x.beginPath();x.moveTo(cx+22,cy-14);x.quadraticCurveTo(cx+32,cy,cx+24,cy+18);x.quadraticCurveTo(cx+20,cy,cx+22,cy-14);x.fill();x.fillStyle='#2f7a3a';x.fillRect(cx+20,cy-19,4,6)}}
+ else if(k==='danube'){x.strokeStyle='rgba(255,255,255,.85)';x.lineWidth=4;for(let r=0;r<4;r++){x.beginPath();for(let u=0;u<=W;u+=6){const y=20+r*20+Math.sin(u/40+r)*6;u?x.lineTo(u,y):x.moveTo(u,y)}x.stroke()}
+  x.fillStyle='#fff';x.beginPath();x.moveTo(300,58);x.lineTo(380,58);x.lineTo(368,72);x.lineTo(312,72);x.fill();x.fillRect(325,44,36,14);x.fillStyle='#c8102e';x.fillRect(338,30,4,14);}
+ else if(k==='klimt'){for(let i=0;i<220;i++){const sx=(i*37)%W,sy=(i*53)%H,s=6+(i%4)*3;x.fillStyle=['#e8c060','#b88a20','#f4e2a0','#3a2a14','#c84a2a','#2f6fb0'][i%6];if(i%3){x.fillRect(sx,sy,s,s)}else{x.beginPath();x.arc(sx,sy,s*.6,0,7);x.fill()}}
+  x.strokeStyle='#3a2a14';x.lineWidth=2;for(let i=0;i<8;i++){const cx=30+i*56,cy=48;x.beginPath();for(let a=0;a<12;a+=.2){const r=a*1.6;x.lineTo(cx+Math.cos(a)*r,cy+Math.sin(a)*r)}x.stroke()}}
+ else if(k==='rose'){x.fillStyle='#c8102e';x.fillRect(0,0,W,12);x.fillRect(0,H-12,W,12);for(let i=0;i<7;i++){const cx=32+i*64,cy=48;x.fillStyle='#c8102e';for(let p=0;p<5;p++){const a=p/5*6.283-1.57;x.beginPath();x.arc(cx+Math.cos(a)*14,cy+Math.sin(a)*14,11,0,7);x.fill()}x.fillStyle='#f2c230';x.beginPath();x.arc(cx,cy,8,0,7);x.fill();x.fillStyle='#2f7a3a';for(let p=0;p<5;p++){const a=p/5*6.283-1.57+.63;x.beginPath();x.ellipse(cx+Math.cos(a)*19,cy+Math.sin(a)*19,5,2.5,a,0,7);x.fill()}}}
+ else if(k==='wine'){x.fillStyle='#9ac050';x.fillRect(0,H-14,W,14);for(let i=0;i<10;i++){const cx=22+i*44,cy=40;for(let r=0;r<4;r++)for(let q=0;q<=3-r;q++){x.fillStyle=(r+q)%2?'#8a3a8a':'#b05ab0';x.beginPath();x.arc(cx+(q-(3-r)/2)*9,cy+r*8,5,0,7);x.fill()}x.fillStyle='#6a9a3a';x.beginPath();x.ellipse(cx+8,cy-8,9,5,-.5,0,7);x.fill()}}
+ else if(k==='regio'){x.fillStyle='#1d2a3a';x.fillRect(0,64,W,8);x.font='bold 30px sans-serif';x.fillText('RegioJet',150,52)}
+ else if(k==='xmas'){x.fillStyle='#c8102e';x.fillRect(0,0,W,10);x.fillRect(0,H-10,W,10);for(let i=0;i<9;i++){const cx=26+i*50;x.fillStyle='#1f5a3a';x.beginPath();x.moveTo(cx,22);x.lineTo(cx+16,70);x.lineTo(cx-16,70);x.fill();star(cx,22,6,'#f2c230',5);x.fillStyle='#e8c060';[[cx-5,44],[cx+6,56],[cx-8,62]].forEach(p=>{x.beginPath();x.arc(p[0],p[1],2.5,0,7);x.fill()})}for(let i=0;i<40;i++){x.fillStyle='#fff';x.beginPath();x.arc((i*47)%W,(i*29)%H,1.6,0,7);x.fill()}}
+ else if(k==='hundert'){const cs=['#e2504a','#2f6fb0','#f2c230','#3f9a5a','#b38ad8','#f28a3c'];for(let i=0;i<10;i++){x.fillStyle=cs[i%6];x.beginPath();x.moveTo(i*46,0);x.lineTo(i*46+52+Math.sin(i)*10,0);x.lineTo(i*46+44,H);x.lineTo(i*46-6,H);x.fill()}
+  for(let i=0;i<16;i++){x.fillStyle='#fff';const wx=10+i*28,wy=20+(i%3)*18;x.fillRect(wx,wy,14,16);x.fillStyle=cs[(i+2)%6];x.fillRect(wx+3,wy+3,8,10)}
+  x.strokeStyle='#1d2a3a';x.lineWidth=3;x.beginPath();for(let a=0;a<14;a+=.2){const r=a*2;x.lineTo(400+Math.cos(a)*r,48+Math.sin(a)*r)}x.stroke()}
+ else if(k==='sacher'){for(let i=0;i<9;i++){const cx=26+i*50,cy=56;x.fillStyle='#3a1a0c';x.beginPath();x.moveTo(cx-18,cy+14);x.lineTo(cx+18,cy+14);x.lineTo(cx+18,cy-6);x.lineTo(cx-18,cy-14);x.fill();x.fillStyle='#e8a050';x.fillRect(cx-18,cy+1,36,3);x.fillStyle='#fff';x.beginPath();x.arc(cx+6,cy-18,7,0,7);x.fill();x.fillStyle='#d01a3a';x.beginPath();x.arc(cx+8,cy-26,4,0,7);x.fill()}x.fillStyle='#f07ab0';for(let i=0;i<30;i++){x.beginPath();x.arc((i*31)%W,8+(i*13)%14,2.4,0,7);x.fill()}}
+ else if(k==='spa'){x.fillStyle='#fff';for(let i=0;i<14;i++)for(let j=0;j<4;j++)if((i+j)%2){x.globalAlpha=.25;x.fillRect(i*32,j*24,32,24)}x.globalAlpha=1;for(let i=0;i<60;i++){x.strokeStyle='rgba(255,255,255,.9)';x.lineWidth=2;x.beginPath();x.arc((i*53)%W,(i*37)%H,3+(i%4)*2,0,7);x.stroke()}x.strokeStyle='#fff';x.lineWidth=3;for(let i=0;i<8;i++){const cx=30+i*56;x.beginPath();for(let a=0;a<22;a++){x.lineTo(cx+Math.sin(a*.6)*6,80-a*3)}x.stroke()}}
+ else if(k==='puppet'){x.fillStyle='#c8102e';x.beginPath();x.moveTo(0,0);for(let i=0;i<=8;i++)x.quadraticCurveTo(i*56-28,36,i*56,0);x.fill();for(let i=0;i<7;i++){const cx=32+i*64,cy=60;x.strokeStyle='#f2c230';x.lineWidth=1.5;[-10,0,10].forEach(o=>{x.beginPath();x.moveTo(cx+o,0);x.lineTo(cx+o*.6,cy-12);x.stroke()});x.fillStyle=['#f2c230','#2f9a5a','#2f6fd0','#ff7a3a'][i%4];x.fillRect(cx-7,cy-4,14,20);x.fillStyle='#ffd8b0';x.beginPath();x.arc(cx,cy-10,7,0,7);x.fill();x.fillStyle='#c8102e';x.beginPath();x.moveTo(cx-7,cy-14);x.lineTo(cx,cy-28);x.lineTo(cx+7,cy-14);x.fill()}for(let i=0;i<20;i++)star((i*71)%W,40+(i*19)%50,3,'#f2c230',5)}
+ else if(k==='beer'){x.fillStyle='#fff';x.beginPath();x.moveTo(0,0);for(let u=0;u<=W;u+=16)x.arc(u,14,10,Math.PI,0);x.lineTo(W,0);x.fill();x.fillRect(0,0,W,12);for(let i=0;i<40;i++){x.fillStyle='rgba(255,255,255,.7)';x.beginPath();x.arc((i*43)%W,30+(i*23)%60,2+(i%3),0,7);x.fill()}for(let i=0;i<8;i++){const cx=30+i*56,cy=58;x.fillStyle='#ffd040';x.fillRect(cx-10,cy-16,20,30);x.fillStyle='#fff';x.fillRect(cx-11,cy-22,22,8);x.strokeStyle='#fff';x.lineWidth=3;x.beginPath();x.arc(cx+12,cy-1,7,-1.4,1.4);x.stroke();x.fillStyle='#4a8a2a';x.beginPath();x.ellipse(cx+26,cy+12,5,8,.4,0,7);x.fill()}}
+ const t=new THREE.CanvasTexture(c);t.anisotropy=4;return TRTX[k]=t}
+// 全車身彩繪：側面整面（車窗畫在彩繪上）＋車頂整面，顏色鮮豔、不受夜間壓暗太多
+const TRFX={};
+function trFull(k){if(TRFX[k])return TRFX[k];const art=trTex(k).image,T=TRTH.find(t=>t.k===k),hex=v=>'#'+v.toString(16).padStart(6,'0');
+ const c=document.createElement('canvas');c.width=448;c.height=184;const x=c.getContext('2d');x.drawImage(art,0,0,448,184);
+ // 上緣腰線＋車窗帶（對應原本玻璃帶的位置：由上往下 16%–41%）
+ x.fillStyle=hex(T.stripe);x.fillRect(0,0,448,10);x.fillRect(0,166,448,18);
+ for(let i=0;i<7;i++){const wx=14+i*62,wy=30,ww=46,wh=44;x.fillStyle='#ffffff';x.beginPath();x.roundRect?x.roundRect(wx-3,wy-3,ww+6,wh+6,9):x.rect(wx-3,wy-3,ww+6,wh+6);x.fill();
+  const g=x.createLinearGradient(wx,wy,wx+ww,wy+wh);g.addColorStop(0,'#2a4a6a');g.addColorStop(.55,'#162636');g.addColorStop(1,'#3a6a8a');x.fillStyle=g;x.beginPath();x.roundRect?x.roundRect(wx,wy,ww,wh,7):x.rect(wx,wy,ww,wh);x.fill();
+  x.fillStyle='rgba(255,255,255,.35)';x.beginPath();x.moveTo(wx+6,wy+wh-6);x.lineTo(wx+18,wy+6);x.lineTo(wx+26,wy+6);x.lineTo(wx+14,wy+wh-6);x.fill()}
+ const side=new THREE.CanvasTexture(c);side.anisotropy=4;
+ const r=document.createElement('canvas');r.width=448;r.height=128;const y=r.getContext('2d');y.fillStyle=hex(T.base);y.fillRect(0,0,448,128);y.globalAlpha=.9;y.drawImage(art,0,16,224,96);y.drawImage(art,224,16,224,96);y.globalAlpha=1;
+ y.fillStyle=hex(T.stripe);y.fillRect(0,0,448,12);y.fillRect(0,116,448,12);const roof=new THREE.CanvasTexture(r);roof.anisotropy=4;
+ return TRFX[k]={side,roof}}
+/* [Claude] 城際列車夜間車窗：與塗裝車窗同位置的暖光層（加法混合，隨 S2night 淡入） */
+const TRWIN=(()=>{const c=document.createElement('canvas');c.width=448;c.height=184;const x=c.getContext('2d');x.fillStyle='#000';x.fillRect(0,0,448,184);x.fillStyle='#fff';for(let i=0;i<7;i++)x.fillRect(14+i*62+2,32,42,40);const t=new THREE.CanvasTexture(c);const m=new THREE.MeshBasicMaterial({color:0xffd890,alphaMap:t,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});if(typeof S2N!=='undefined')S2N.glow.push([m,1]);m.visible=false;return m})();
+function trLivery(G,len,th){const F=trFull(th.k),ms=new THREE.MeshStandardMaterial({map:F.side,roughness:.45,emissive:0xffffff,emissiveMap:F.side,emissiveIntensity:.18}),mr=new THREE.MeshStandardMaterial({map:F.roof,roughness:.5,emissive:0xffffff,emissiveMap:F.roof,emissiveIntensity:.15});
+ [-1,1].forEach(s=>{const p=new THREE.Mesh(new THREE.PlaneGeometry(len,.28),ms);p.position.set(0,.26,s*.158);if(s<0)p.rotation.y=Math.PI;G.add(p);const w=new THREE.Mesh(p.geometry,TRWIN);w.position.copy(p.position);w.position.z+=s*.002;w.rotation.copy(p.rotation);w.renderOrder=2;w.userData.skipAudit=1;w.raycast=()=>{};G.add(w)});
+ const rf=new THREE.Mesh(new THREE.PlaneGeometry(len,.3),mr);rf.rotation.x=-Math.PI/2;rf.position.set(0,.446,0);G.add(rf)}
+/* [Claude] 列車兩端各一組燈：頭燈（白＋光暈＋兩道光束）與尾燈（紅）；依行進方向切換：前端亮頭燈、後端亮尾燈 */
+function trLights(G,sd){const X=sd*.355,hd=new THREE.Group(),tl=new THREE.Group();[-.09,.09].forEach(z=>{const h=new THREE.Mesh(new THREE.BoxGeometry(.02,.03,.04),S2HEADM);h.position.set(X,.2,z);hd.add(h);const hh=new THREE.Mesh(new THREE.SphereGeometry(.04,8,6),S2HHALO);hh.position.set(X+sd*.015,.2,z);hh.userData.skipAudit=1;hh.raycast=()=>{};hd.add(hh);
+  const t=new THREE.Mesh(new THREE.BoxGeometry(.02,.025,.035),S2TAILM);t.position.set(X,.2,z);tl.add(t);const th=new THREE.Mesh(new THREE.SphereGeometry(.03,8,6),S2THALO);th.position.set(X+sd*.012,.2,z);th.userData.skipAudit=1;th.raycast=()=>{};tl.add(th)});
+ const bg=new THREE.Group();if(typeof S2beams==='function')S2beams(bg,0,.025,[-.09,.09],2.25,.15,.51)/* 城際列車光束：原先 3 倍 */;bg.position.x=X;if(sd<0)bg.rotation.y=Math.PI;hd.add(bg);G.add(hd);G.add(tl);tl.visible=false;return{hd,tl}}
+function trDir(T,fwd){if(T.dir===fwd)return;T.dir=fwd;const A=T.LA,B=T.LB;if(A){A.hd.visible=fwd;A.tl.visible=!fwd}if(B){B.hd.visible=!fwd;B.tl.visible=fwd}}
+function mkTrain(col,nc,th){const cars=[];for(let j=0;j<(nc||4);j++){const G=new THREE.Group(),cab=j===0||j===(nc||4)-1,len=cab?.7:.68;bx(G,len,.28,.3,th?th.base:(cab?col:0xf4f1e8),0,.26,0);bx(G,len-.06,.07,.31,0x1d2a3a,0,.32,0).material=GLS;bx(G,len,.05,.3,th?th.stripe:col,0,.18,0);if(th)trLivery(G,len,th);bx(G,len-.1,.04,.28,th?th.stripe:0x8a929c,0,.42,0);
  [-.22,.22].forEach(o=>[-.15,.15].forEach(z=>{const w=new THREE.Mesh(new THREE.CylinderGeometry(.05,.05,.03,10),M(0x2a2a2a));w.rotation.x=Math.PI/2;w.position.set(o,.07,z);G.add(w)}));
- if(j===(nc||4)-1&&j>0||nc===1&&j===0){bx(G,.03,.12,.26,0x1d2a3a,-.355,.33,0).material=GLS;[-.09,.09].forEach(z=>bx(G,.02,.03,.04,0xfff3c4,-.355,.2,z))}
- if(j===0){bx(G,.03,.12,.26,0x1d2a3a,.355,.33,0).material=GLS;[-.09,.09].forEach(z=>bx(G,.02,.03,.04,0xfff3c4,.355,.2,z));const pg=new THREE.Mesh(new THREE.BoxGeometry(.1,.01,.1),M(0x333333));pg.position.set(-.05,.47,0);G.add(pg)}
- G.traverse(o=>{o.castShadow=false});cars.push(G)}return cars}
+ if(j===(nc||4)-1&&j>0||nc===1&&j===0){bx(G,.03,.12,.26,0x1d2a3a,-.355,.33,0).material=GLS;cars.LB=trLights(G,-1)}
+ if(j===0){bx(G,.03,.12,.26,0x1d2a3a,.355,.33,0).material=GLS;cars.LA=trLights(G,1);const pg=new THREE.Mesh(new THREE.BoxGeometry(.1,.01,.1),M(0x333333));pg.position.set(-.05,.47,0);G.add(pg)}
+ G.traverse(o=>{o.castShadow=false});cars.push(G)}cars[0].userData.trainLights=cars;trDir(cars,true);return cars}
 const WT=(()=>{const c=document.createElement('canvas');c.width=128;c.height=32;const x=c.getContext('2d');x.fillStyle='#3a86bd';x.fillRect(0,0,128,32);x.strokeStyle='rgba(200,235,255,.65)';x.lineWidth=2;for(let i=0;i<4;i++){x.beginPath();for(let u=0;u<=128;u+=4){const y=4+i*8+Math.sin(u/128*6.283*2+i)*2;u?x.lineTo(u,y):x.moveTo(u,y)}x.stroke()}const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(18,1);return t})();
 function river(g,id){const m=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(RVP[id].map(p=>p.clone())),90,0.27,6),new THREE.MeshBasicMaterial({map:WT,transparent:true,opacity:.92,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3}));m.scale.y=.03;m.position.y=.345;g.add(m)}
 function inst(g,geo,mat,items){const m=new THREE.InstancedMesh(geo,mat,items.length),d=new THREE.Object3D(),c=new THREE.Color();items.forEach((it,i)=>{d.position.set(it.x,it.y,it.z);d.rotation.set(0,it.ry||0,0);d.scale.set(it.sx||1,it.sy||1,it.sz||1);d.updateMatrix();m.setMatrixAt(i,d.matrix);if(it.col!==undefined){c.set(it.col);m.setColorAt(i,c)}});m.castShadow=m.receiveShadow=true;if(m.instanceColor)m.instanceColor.needsUpdate=true;g.add(m);return m}
 function segInt(a,b,c,d){const r=[b[0]-a[0],b[1]-a[1]],q=[d[0]-c[0],d[1]-c[1]],den=r[0]*q[1]-r[1]*q[0];if(Math.abs(den)<1e-9)return null;const t=((c[0]-a[0])*q[1]-(c[1]-a[1])*q[0])/den,u=((c[0]-a[0])*r[1]-(c[1]-a[1])*r[0])/den;return t>0&&t<1&&u>0&&u<1?[a[0]+r[0]*t,a[1]+r[1]*t]:null}
-function decorate(g,id,k){const L=LAY[id],rv=RVP[id];let sq=k*131+17;const rn=()=>(sq=(sq*9301+49297)%233280)/233280;
- const PP=L.pp.map(q=>{const l=Math.hypot(q[0],q[1])||1;return[q[0]+q[0]/l*.75,q[1]+q[1]/l*.75]});
+function decorate(g,id,k){const L=LAY[id],rv=RVP[id];if(typeof S2roads3d==='function')S2roads3d(g,id);let sq=k*131+17;const rn=()=>(sq=(sq*9301+49297)%233280)/233280;
+ const PP=L.po;
  const sd=(x,z,a,b)=>{const dx=b[0]-a[0],dz=b[1]-a[1],t=Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz||1)));return Math.hypot(x-a[0]-dx*t,z-a[1]-dz*t)};
  const roadD=(x,z)=>L.E.reduce((m,e)=>Math.min(m,sd(x,z,L.pp[e[0]],L.pp[e[1]])),9),pinD=(x,z)=>PP.reduce((m,p)=>Math.min(m,Math.hypot(x-p[0],z-p[1])),9),rvD=(x,z)=>rv.reduce((m,p)=>Math.min(m,Math.hypot(x-p.x,z-p.z)),9);
- const parks=(PARK[id]||[]).map(p=>{const q=prj(p[0],p[1]);return{x:q[0],z:q[1],r:p[2]*1.45}}),inPark=(x,z)=>parks.some(p=>Math.hypot(x-p.x,z-p.z)<p.r);
- const BRG=typeof S2bridgeFind==='function'&&rv?S2bridgeFind(id,rv.map(p=>[p.x,p.z]),{p:1.7,b:1.75,k:1.6,c:1.4}[id]||1.6,roadD,pinD):null;
- let pz=null,vg=null;const free0=(x,z,rr,pr)=>Math.hypot(x,z)<6.3&&roadD(x,z)>rr&&pinD(x,z)>pr&&rvD(x,z)>rr&&!(BRG&&S2inBR(id,x,z,rr*.5)),free=(x,z,rr,pr)=>free0(x,z,rr,pr)&&(!pz||Math.hypot(x-pz.x,z-pz.z)>1.75)&&(!vg||Math.hypot(x-vg.x,z-vg.z)>1.25);
- for(const th of (typeof V3ON!=='undefined'&&V3ON&&id==='v'?[[1.7,2],[1.5,1.8],[1.3,1.6]]:[]).concat([[1,1.9],[.8,1.6],[.6,1.3]])){for(let t=0;t<1200&&!pz&&id!=='p';t++){const a=rn()*6.283,r=Math.sqrt(rn())*3.4,x=Math.cos(a)*r,z=Math.sin(a)*r;if(free0(x,z,th[0],th[1])&&!inPark(x,z))pz={x,z}}if(pz)break}
+ const parks=(PARK[id]||[]).map(p=>{const q=prj(p[0],p[1],id);return{x:q[0],z:q[1],r:p[2]*1.45}}),inPark=(x,z)=>parks.some(p=>Math.hypot(x-p.x,z-p.z)<p.r);
+ const BRG=typeof S2bridgeFind==='function'&&rv?S2bridgeFind(id,rv.map(p=>[p.x,p.z]),{p:1.7,b:1.75,k:1.6,c:1.4}[id]||1.6,roadD,pinD,id==='p'?prj(-.71,-.11,'p'):null):null;
+ let pz=null,vg=null;const free0=(x,z,rr,pr)=>Math.hypot(x,z)<6.3&&roadD(x,z)>rr&&pinD(x,z)>pr&&rvD(x,z)>rr&&!(BRG&&S2inBR(id,x,z,rr*.5)),free=(x,z,rr,pr)=>free0(x,z,rr,pr)&&(!pz||Math.hypot(x-pz.x,z-pz.z)>(pz.R||1.4)+.35)&&(!vg||Math.hypot(x-vg.x,z-vg.z)>1.25);
+ if(typeof V3ON!=='undefined'&&V3ON&&id==='v'){for(const th of (typeof V3ON!=='undefined'&&V3ON&&id==='v'?[[1.7,2],[1.5,1.8],[1.3,1.6]]:[]).concat([[1,1.9],[.8,1.6],[.6,1.3]])){for(let t=0;t<1200&&!pz&&id!=='p';t++){const a=rn()*6.283,r=Math.sqrt(rn())*3.4,x=Math.cos(a)*r,z=Math.sin(a)*r;if(free0(x,z,th[0],th[1])&&!inPark(x,z))pz={x,z}}if(pz)break}}else if(id!=='p'&&L.pz0){pz={x:L.pz0.x,z:L.pz0.z,R:L.pz0.R}/* 廣場位置在 data.js 依道路、河流、景點淨空預先決定 */}
  vg=S2spot(id,free,inPark,rn);
  const pick=(n,rr,pr,pk,sp,tries)=>{const o=[];for(let t=0;t<tries&&o.length<n;t++){const a=rn()*6.283,r=Math.sqrt(rn())*6.2,x=Math.cos(a)*r,z=Math.sin(a)*r;if(free(x,z,rr,pr)&&inPark(x,z)===pk&&o.every(q=>Math.hypot(q.x-x,q.z-z)>sp))o.push({x,z})}return o};
  const MW=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.85});
- S2houses(g,id,pick,rn,MW);
+ const HS=S2houses(g,id,pick,rn,MW)||[];
  const big=parks.slice().sort((a,b)=>b.r-a.r)[0];let pond=null;if(big&&free(big.x,big.z,.5,.9)){pond=big;cy(g,.5,.5,.05,18,0x4a9fd0,big.x,.36,big.z)}
- const ts=[];parks.forEach(p=>{for(let t=0,n=0;t<90&&n<4;t++){const a=rn()*6.283,r=Math.sqrt(rn())*p.r*.95,x=p.x+Math.cos(a)*r,z=p.z+Math.sin(a)*r;if(free(x,z,.3,.8)&&(!pond||Math.hypot(x-pond.x,z-pond.z)>.8)&&ts.every(q=>Math.hypot(q.x-x,q.z-z)>.55)){n++;ts.push({x,z,s:.55+rn()*.3,c:[0x4f9a58,0x5fae5f,0x3f8a4a,0x7cc26a][Math.floor(rn()*4)]})}}});
+ const ts=[];parks.forEach(p=>{for(let t=0,n=0;t<90&&n<4;t++){const a=rn()*6.283,r=Math.sqrt(rn())*p.r*.95,x=p.x+Math.cos(a)*r,z=p.z+Math.sin(a)*r;if(free(x,z,.56,.8)&&vehClear(id,x,z,.36)&&HS.every(h=>Math.hypot(h.x-x,h.z-z)>h.r+.3)&&(!pond||Math.hypot(x-pond.x,z-pond.z)>.8)&&ts.every(q=>Math.hypot(q.x-x,q.z-z)>.55)){n++;ts.push({x,z,s:.55+rn()*.3,c:SEAS.trees[Math.floor(rn()*4)%SEAS.trees.length]})}}});
  if(typeof V3ON!=='undefined'&&V3ON&&id==='v')V3trees(g,ts);else S2trees(g,id,ts,MW);
- const fs=[];for(let t=0;t<600&&fs.length<45;t++){const a=rn()*6.283,r=Math.sqrt(rn())*6.2,x=Math.cos(a)*r,z=Math.sin(a)*r;if(free(x,z,.3,.55))fs.push({x,z,c:[0xff9ab0,0xfff0a0,0xffffff,0xc79bff,0xff7a5a][Math.floor(rn()*5)],s:.7+rn()*.6})}
+ const fs=[];for(let t=0;t<600&&fs.length<45;t++){const a=rn()*6.283,r=Math.sqrt(rn())*6.2,x=Math.cos(a)*r,z=Math.sin(a)*r;if(free(x,z,.42,.55)&&HS.every(h=>Math.hypot(h.x-x,h.z-z)>h.r))fs.push({x,z,c:[0xff9ab0,0xfff0a0,0xffffff,0xc79bff,0xff7a5a][Math.floor(rn()*5)],s:.7+rn()*.6})}
  inst(g,new THREE.SphereGeometry(.055,6,5),MW,fs.map(f=>({x:f.x,y:.4,z:f.z,sx:f.s,sy:f.s,sz:f.s,col:f.c})));inst(g,new THREE.ConeGeometry(.06,.14,4),MW,fs.map(f=>({x:f.x+.04,y:.4,z:f.z-.03,col:0x4f9a58})));
- (typeof V3ON!=='undefined'&&V3ON&&id==='v'?[]:pick(2,.8,1.5,false,2,700)).forEach(p=>{const S=new THREE.Group();S.position.set(p.x,.33,p.z);S.rotation.y=rn()*6.28;g.add(S);bx(S,1,.34,.42,0xf6e3a8,0,.17,0);bx(S,1.06,.05,.48,0xc8553d,0,.37,0);bx(S,.2,.5,.2,0xf6e3a8,0,.4,0);cn(S,.16,.2,4,0xc8553d,0,.75,0,Math.PI/4);cy(S,.02,.02,.7,5,0xffffff,.55,.35,.15);for(let w=-2;w<=2;w++)win(S,w*.18,.2,.22);bx(S,.7,.02,.45,0xd9a45a,.95,.01,.1);
+ (typeof V3ON!=='undefined'&&V3ON&&id==='v'?[]:pick(2,.9,1.5,false,2,700)).filter(p=>HS.every(h=>Math.hypot(h.x-p.x,h.z-p.z)>.62+Math.hypot(h.w,h.d)*.6)&&ts.every(t=>Math.hypot(t.x-p.x,t.z-p.z)>.62+.3*t.s)&&S2fpOK(id,p.x,p.z,.58)).forEach(p=>{const S=new THREE.Group();S.name='School';S.position.set(p.x,.33,p.z);S.rotation.y=rn()*6.28;g.add(S);bx(S,1,.34,.42,0xf6e3a8,0,.17,0);bx(S,1.06,.05,.48,0xc8553d,0,.37,0);bx(S,.2,.5,.2,0xf6e3a8,0,.4,0);cn(S,.16,.2,4,0xc8553d,0,.75,0,Math.PI/4);cy(S,.02,.02,.7,5,0xffffff,.55,.35,.15);for(let w=-2;w<=2;w++)win(S,w*.18,.2,.22);bx(S,.7,.02,.45,0xd9a45a,.95,.01,.1);
   const T=new THREE.Group();T.position.set(p.x,.33,p.z);g.add(T);sgn(T,'學校','#2f6f9f',1.05)});
- const bgs=[];L.E.forEach(e=>{const a=L.pp[e[0]],b=L.pp[e[1]];for(let i=0;i<rv.length-1;i++){const r=segInt(a,b,[rv[i].x,rv[i].z],[rv[i+1].x,rv[i+1].z]);if(r&&bgs.every(q=>Math.hypot(q[0]-r[0],q[1]-r[1])>.8)){bgs.push(r);const B=new THREE.Group();B.position.set(r[0],.33,r[1]);B.rotation.y=Math.atan2(b[0]-a[0],b[1]-a[1]);g.add(B);bx(B,.34,.06,1.5,0xb9a98a,0,.14,0);[-.17,.17].forEach(x=>bx(B,.03,.1,1.5,0x8a6a4a,x,.22,0));[-.6,0,.6].forEach(z=>[-.17,.17].forEach(x=>bx(B,.04,.16,.04,0x6a4a32,x,.2,z)))}}});S2river(g,id,{roadD,pinD,vg,pz});if(BRG)S2bridgePlace(g,id,BRG);const V3d=typeof V3ON!=='undefined'&&V3ON&&id==='v';if(vg&&!V3d)S2vig(g,id,vg,rn);if(pz){if(V3d){V3plaza(g,pz,rn);PLAZA.push({id,g,x:pz.x,z:pz.z});LAY[id].pz=pz;V3route();V3tram(g)}else plaza(g,id,k,pz,rn)}if(typeof S2traffic==='function')S2traffic(g,id)}
+ const bgs=[];L.E.forEach(e=>{const a=L.pp[e[0]],b=L.pp[e[1]];for(let i=0;i<rv.length-1;i++){const r=segInt(a,b,[rv[i].x,rv[i].z],[rv[i+1].x,rv[i+1].z]);if(r&&bgs.every(q=>Math.hypot(q[0]-r[0],q[1]-r[1])>.8)){bgs.push([r[0],r[1],b[0]-a[0],b[1]-a[1]])}}});
+ // 布拉格：最接近查理大橋真實位置的道路過河點，直接由查理大橋承載（不另蓋小橋）
+ if(id==='p'&&BRG){const T=prj(-.71,-.11,'p');let bi=-1,bd=1.6;bgs.forEach((q,i)=>{const d=Math.hypot(q[0]-T[0],q[1]-T[1]);if(d<bd){bd=d;bi=i}});
+  if(bi>=0){const q=bgs[bi],l=Math.hypot(q[2],q[3])||1,ux=q[2]/l,uz=q[3]/l,h=BRG.L/2+.15;Object.assign(BRG,{x:q[0],z:q[1],ry:Math.atan2(-uz,ux),ax:q[0]+ux*h,az:q[1]+uz*h,bx:q[0]-ux*h,bz:q[1]-uz*h});S2BR.p=BRG;bgs.splice(bi,1);{const L2=BRG.L/2,Yc=s=>.24+.06*(1-Math.pow(s/L2,2))+.012;if(typeof S2liftAdd==='function')S2liftAdd('p',{x:BRG.x,z:BRG.z,ux:Math.cos(BRG.ry),uz:-Math.sin(BRG.ry),half:L2+S2CBRL,w:.16,f:s=>Math.abs(s)<=L2?Yc(s):(Yc(L2)-.012)*(.5+.5*Math.cos(Math.PI*Math.min(1,(Math.abs(s)-L2)/S2CBRL)))+.012*(1-Math.min(1,(Math.abs(s)-L2)/S2CBRL))})/* 查理大橋：車與行人走在橋面上 */}}}
+ bgs.forEach(q=>{const B=new THREE.Group();B.name='SmallBridge';B.position.set(q[0],.33,q[1]);B.rotation.y=Math.atan2(q[2],q[3]);g.add(B);
+  // 小拱橋：橋面中央拱高 0.3，渡船從橋下穿過；車輛與行人沿橋面爬升（S2lift）
+  const HB=.3,LB=1.6,hf=t=>HB*Math.pow(Math.cos(Math.PI*t/LB),2),NS=12;for(let i=0;i<NS;i++){const z0=-LB/2+LB*i/NS,z1=z0+LB/NS,y0=hf(z0),y1=hf(z1),ln=Math.hypot(z1-z0,y1-y0),m=bx(B,.36,.05,ln+.01,0xb9a98a,0,(y0+y1)/2+.005,(z0+z1)/2);m.rotation.x=-Math.atan2(y1-y0,z1-z0);[-.18,.18].forEach(x=>{const r=bx(B,.025,.08,ln+.01,0x8a6a4a,x,(y0+y1)/2+.06,(z0+z1)/2);r.rotation.x=m.rotation.x})}
+  [-.25,.25].forEach(z=>bx(B,.3,hf(z)-.02,.06,0x9a8a6a,0,(hf(z)-.02)/2,z));
+  if(typeof S2Blamp==='function')[[-.18,-LB*.24],[.18,LB*.24]].forEach(([x,z])=>S2Blamp(B,x,hf(z)+.1,z,.14,hf(z)+.04,.2,x*.3,z));/* [Claude] 小拱橋夜間路燈 */
+  const l=Math.hypot(q[2],q[3])||1;if(typeof S2liftAdd==='function')S2liftAdd(id,{x:q[0],z:q[1],ux:q[2]/l,uz:q[3]/l,half:LB/2,w:.24,f:t=>hf(t)+.03})});S2river(g,id,{roadD,pinD,vg,pz,hs:HS});if(BRG)S2bridgePlace(g,id,BRG);const V3d=typeof V3ON!=='undefined'&&V3ON&&id==='v';if(vg&&!V3d)S2vig(g,id,vg,rn);if(pz){if(V3d){V3plaza(g,pz,rn);PLAZA.push({id,g,x:pz.x,z:pz.z});LAY[id].pz=pz;V3route();V3tram(g)}else{const S=new THREE.Group(),s=(pz.R||1.4)/1.4;S.position.set(pz.x,0,pz.z);S.scale.set(s,1,s);g.add(S);plaza(S,id,k,{x:0,z:0},rn);const q=PLAZA[PLAZA.length-1];q.g=g;q.x=pz.x;q.z=pz.z;LAY[id].pz=pz}}if(typeof S2traffic==='function')S2traffic(g,id);if(typeof S2streetLamps==='function')S2streetLamps(g,id,HS)}
 const NT=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');x.font='48px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillStyle='#fff';x.fillText('♪',32,34);return new THREE.CanvasTexture(c)})();
 function mkBusker(type){const G=new THREE.Group(),P=(sk,sh,pn,hr,st,hat,out,ht)=>mkPerson(sk,sh,pn,hr,st,hat,out,ht);let Z,upd;const notes=[];
  const addNotes=()=>{for(let i=0;i<3;i++){const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:NT,color:[0xffd54a,0xff7a9a,0x7ad0ff][i],transparent:true,depthWrite:false}));sp.scale.setScalar(.16);G.add(sp);notes.push(sp)}};
@@ -187,20 +798,46 @@ function mkTram(col){const mk=()=>{const G=new THREE.Group();bx(G,.8,.22,.22,col
 const segD=(x,z,a,b)=>{const dx=b[0]-a[0],dz=b[1]-a[1],t=Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz||1)));return Math.hypot(x-a[0]-dx*t,z-a[1]-dz*t)};
 function mkWV(L,vadj,sp){const ok=vadj.map((n,i)=>n.length?i:-1).filter(i=>i>=0);if(!ok.length)return null;const pick=(f,p)=>{const c=vadj[f].filter(n=>n!==p),cc=c.length?c:vadj[f];return cc[Math.floor(Math.random()*cc.length)]},a=ok[Math.floor(Math.random()*ok.length)],b=pick(a,-1);return{L,a,b,n2:pick(b,a),prev:-1,t:Math.random()*.5,sp,x:0,z:0,h:0,pick,trail:[]}}
 function stepV(w,dt){const pp=w.L.pp,A=pp[w.a],B=pp[w.b],len=Math.hypot(B[0]-A[0],B[1]-A[1])||1;w.t+=w.sp*dt/len;if(w.t>=1){w.t-=1;w.prev=w.a;w.a=w.b;w.b=w.n2;w.n2=w.pick(w.b,w.a)}
- const A2=pp[w.a],B2=pp[w.b],C=pp[w.n2],P0=w.prev>=0?pp[w.prev]:null,l2=Math.hypot(B2[0]-A2[0],B2[1]-A2[1])||1,tn=(u,v)=>{const d=Math.hypot(v[0]-u[0],v[1]-u[1])||1;return[(v[0]-u[0])/d,(v[1]-u[1])/d]},t0=P0?tn(P0,B2):tn(A2,B2),t1=tn(A2,C),k=l2*.55,t=w.t,t2=t*t,t3=t2*t;
+ const A2=pp[w.a],B2=pp[w.b],C=pp[w.n2],P0=w.prev>=0?pp[w.prev]:null,l2=Math.hypot(B2[0]-A2[0],B2[1]-A2[1])||1,tn=(u,v)=>{const d=Math.hypot(v[0]-u[0],v[1]-u[1])||1;return[(v[0]-u[0])/d,(v[1]-u[1])/d]},t0=P0?tn(P0,B2):tn(A2,B2),t1=tn(A2,C),k=Math.min(l2*.55,.32)/* 轉彎曲率限制在路口附近：對向兩車道的軌跡不會在路段中間交疊 */,t=w.t,t2=t*t,t3=t2*t;
  w.x=(2*t3-3*t2+1)*A2[0]+(t3-2*t2+t)*k*t0[0]+(-2*t3+3*t2)*B2[0]+(t3-t2)*k*t1[0];w.z=(2*t3-3*t2+1)*A2[1]+(t3-2*t2+t)*k*t0[1]+(-2*t3+3*t2)*B2[1]+(t3-t2)*k*t1[1];
  const dx=(6*t2-6*t)*A2[0]+(3*t2-4*t+1)*k*t0[0]+(-6*t2+6*t)*B2[0]+(3*t2-2*t)*k*t1[0],dz=(6*t2-6*t)*A2[1]+(3*t2-4*t+1)*k*t0[1]+(-6*t2+6*t)*B2[1]+(3*t2-2*t)*k*t1[1];w.h=Math.atan2(dx,dz);
  const T=w.trail,l=T[T.length-1];if(!l||Math.hypot(w.x-l[0],w.z-l[1])>.04){T.push([w.x,w.z]);if(T.length>260)T.shift()}}
+function trailPt(w,d){/* 沿行駛軌跡往回 d 的位置；軌跡還不夠長時沿車頭反方向直線外推 */const T=w.trail;let acc=0;const n=T.length;if(n){const a=T[n-1],dd=Math.hypot(w.x-a[0],w.z-a[1]);if(dd>=d){const f=d/(dd||1);return[w.x+(a[0]-w.x)*f,w.z+(a[1]-w.z)*f]}acc=dd;for(let i=n-1;i>0;i--){const p=T[i],q=T[i-1],s=Math.hypot(p[0]-q[0],p[1]-q[1]);if(acc+s>=d){const f=(d-acc)/(s||1);return[p[0]+(q[0]-p[0])*f,p[1]+(q[1]-p[1])*f]}acc+=s}}const e=n?T[0]:[w.x,w.z],r=d-acc,hx=n>1?T[1][0]-T[0][0]:Math.sin(w.h),hz=n>1?T[1][1]-T[0][1]:Math.cos(w.h),hl=Math.hypot(hx,hz)||1;return[e[0]-hx/hl*r,e[1]-hz/hl*r]}
 function trailAt(w,d){const T=w.trail;let acc=0;for(let i=T.length-1;i>0;i--){const a=T[i],b=T[i-1],s=Math.hypot(a[0]-b[0],a[1]-b[1]);if(acc+s>=d){const f=(d-acc)/(s||1);return[a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f,Math.atan2(a[0]-b[0],a[1]-b[1])]}acc+=s}return[w.x,w.z,w.h]}
-function addVeh(g,id,V,sp,sc){const L=LAY[id],pl=L.pz,vadj=L.adj.map((nb,a)=>nb.filter(b=>!pl||segD(pl.x,pl.z,L.pp[a],L.pp[b])>1.65)),w=mkWV(L,vadj,sp);if(!w)return;const parts=Array.isArray(V)?V:[V];parts.forEach(p=>{p.scale.setScalar(sc);g.add(p)});
- live.push(t=>{if(!S2block(w,t,sc))stepV(w,DT);parts.forEach((p,j)=>{const q=j?trailAt(w,.95*sc):[w.x,w.z,w.h];p.position.set(q[0],.34,q[1]);p.rotation.y=q[2]-Math.PI/2})})}
+// 車輛互讓：同車道跟車保持距離＋路口一次只讓一輛車通過（避免公車、電車相撞後互相穿越）
+const VEHS=[];let VEHN=0;
+function vehPos(v){const w=v.w;if(v.mid){const f=trailPt(w,Math.max(0,v.mid-.04)),b=trailPt(w,v.mid+.04),h=Math.atan2(f[0]-b[0],f[1]-b[1]),m=[(f[0]+b[0])/2,(f[1]+b[1])/2];return[m[0]-Math.cos(h)*v.LO,m[1]+Math.sin(h)*v.LO]}return[w.x-Math.cos(w.h)*v.LO,w.z+Math.sin(w.h)*v.LO]}
+function vehBlock(v){const w=v.w,L=w.L,pp=L.pp,R=L.res||(L.res={}),p=vehPos(v),fx=Math.sin(w.h),fz=Math.cos(w.h),clr=v.hl+.5;
+ // 放掉已經遠離的路口
+ for(const n in R)if(R[n]===v&&+n!==w.b){const q=pp[n];if(Math.hypot(p[0]-q[0],p[1]-q[1])>clr)delete R[n]}
+ let blk=false;
+ // 1) 前方有車（同車道或橫在前面）就停
+ v.by=null;for(const o of VEHS){if(o===v||o.w.L!==L||(o.w.a===w.b&&o.w.b===w.a))continue;/* 同一段路對向車道不互擋 */const q=vehPos(o),dx=q[0]-p[0],dz=q[1]-p[1],ah=dx*fx+dz*fz;if(ah<=0)continue;const c=Math.abs(Math.cos(o.w.h-w.h)),sn=Math.sqrt(Math.max(0,1-c*c)),ea=o.hl*c+.09*sn,el=o.hl*sn+.09*c;if(ah>v.hl+ea+.12)continue;const lat=Math.abs(dx*fz-dz*fx);if(Math.cos(o.w.h-w.h)<-.7&&lat>.13)continue;/* 對向車道會車 */if(lat<.09+el){if(o.by===v&&v.id<o.id)continue;/* 互相擋住時編號小的先走 */blk=true;v.by=o;v.why='car';break}}
+ // 2) 路口預約：接近下一個路口時先取得通行權
+ if(!blk){const B=pp[w.b],rem=Math.hypot(B[0]-p[0],B[1]-p[1]);if(rem<clr+.15){const h=R[w.b];if(h&&h!==v){const q=vehPos(h),Bq=pp[w.b];if(Math.hypot(q[0]-Bq[0],q[1]-Bq[1])>h.hl+.38&&h.w.b!==w.b)delete R[w.b];else{blk=true;v.why='node'}}if(!blk)R[w.b]=v}}
+ // 等待時讓出身後的路口；被前車擋住且尚未進入路口時，也讓出前方路口（避免互相卡死）
+ if(blk){for(const n in R)if(R[n]===v&&+n!==w.b)delete R[n];if(v.why==='car'&&R[w.b]===v){const B=pp[w.b];if(Math.hypot(B[0]-p[0],B[1]-p[1])>v.hl+.3||(v.by&&v.by.w.b===w.b))delete R[w.b]/* 擋路的車也要進同一路口：把通行權讓給它 */}}
+ return blk}
+function addVeh(g,id,V,sp,sc){const L=LAY[id],pl=L.pz,vadj=L.adj.map((nb,a)=>nb.filter(b=>!pl||segD(pl.x,pl.z,L.pp[a],L.pp[b])>1.65)),w0=mkWV(L,vadj,sp);let w=w0;if(!w)return;for(let tr=0;tr<12;tr++){stepV(w,0);if(!VEHS.some(o=>o.w.L===L&&Math.hypot(o.w.x-w.x,o.w.z-w.z)<1.4))break;w=mkWV(L,vadj,sp)}/* 生成時避開其他車 */const parts=Array.isArray(V)?V:[V];parts.forEach(p=>{p.scale.setScalar(sc);g.add(p)});
+ const vr={w,id:VEHN++,LO:L.road?L.road.asphalt/4:0,hl:.12*sc};{const bb=new THREE.Box3();parts.forEach(p=>bb.expandByObject(p));if(!bb.isEmpty()){const z=new THREE.Vector3();bb.getSize(z);vr.hl=Math.max(z.x,z.z)/2}}
+ // 分節車輛（電車、雙節公車）：除最前一節外，其餘車廂拆成獨立零件，沿著行駛軌跡各自定位與轉向
+ const JS=[];{let VB=null;parts[0].traverse(o=>{if(!VB&&o.userData&&o.userData.secs&&o.userData.secs.length>1)VB=o});
+  if(VB){const S=VB.userData.secs,n=S.length,sl=VB.userData.sl,gp=VB.userData.gap;let yo=0;for(let o=VB;o&&o!==parts[0];o=o.parent)yo+=o.position.y;
+   const lead=S[n-1];lead.position.x=0;for(let k=1;k<n;k++){const sec=S[n-1-k],P2=new THREE.Group();VB.remove(sec);sec.position.set(0,yo,0);P2.add(sec);P2.scale.setScalar(sc);g.add(P2);parts.push(P2);const jf=(sl/2+gp+(k-1)*(sl+gp))*sc;JS.push([jf,jf+sl*sc])}
+   vr.mid=(n-1)*(sl+gp)/2*sc;/* 車身中點（供跟車判斷） */}}
+ if(typeof S2vehLights==='function'){/* 車燈：最前一節車頭、最後一節車尾 */let VB=null;parts[0].traverse(o=>{if(!VB&&o.userData&&o.userData.secs)VB=o});const bb=new THREE.Box3();
+  if(VB){const S=VB.userData.secs,lead=S[S.length-1],last=S.length>1?S[0]:lead;const m0=lead.children[0];if(m0&&m0.geometry&&m0.geometry.parameters){const gp=m0.geometry.parameters,yo=m0.position.y-gp.height/2;const fr=new THREE.Group();fr.position.y=yo;lead.add(fr);const rr=new THREE.Group();rr.position.y=yo;last.add(rr);S2vehLights(fr,rr,gp.width,gp.depth,gp.height,gp.width,/bus|tram/.test(VB.userData.kind||'')?2:1)}}
+  else{const P0=parts[0];P0.updateMatrixWorld(true);const sv=P0.scale.x;P0.scale.setScalar(1);P0.rotation.set(0,0,0);P0.position.set(0,0,0);P0.updateMatrixWorld(true);bb.setFromObject(P0);const wp=new THREE.Vector3().setFromMatrixPosition(P0.matrixWorld);P0.scale.setScalar(sv);if(!bb.isEmpty()){const z=new THREE.Vector3(),c=new THREE.Vector3();bb.getSize(z);bb.getCenter(c);const G2=new THREE.Group();G2.position.set(c.x-wp.x,bb.min.y-wp.y,c.z-wp.z);P0.add(G2);S2vehLights(G2,null,z.x,z.z,z.y)}}}VEHS.push(vr);vr.parts=parts;vr.sl=(JS.length?(JS[0][1]-JS[0][0]):vr.hl*2);parts.forEach(p=>p.userData.skipAudit=1);w.hl=vr.hl;
+ live.push(t=>{vr.why='';if(S2block(w,t,sc))vr.why='light/ped';else if(!vehBlock(vr))stepV(w,DT);const LO=L.road?L.road.asphalt/4:0;// 靠右行駛：偏離道路中線 1/4 路寬
+ parts.forEach((p,j)=>{let q;if(!j)q=[w.x,w.z,w.h];else if(JS[j-1]){const f=trailPt(w,JS[j-1][0]),b=trailPt(w,JS[j-1][1]);q=[(f[0]+b[0])/2,(f[1]+b[1])/2,Math.atan2(f[0]-b[0],f[1]-b[1])]}else q=trailAt(w,.95*sc);const fx=Math.sin(q[2]),fz=Math.cos(q[2]);{const px=q[0]-fz*LO,pz=q[1]+fx*LO;if(typeof S2lift==='function'){const hl=vehHL(p),hF=S2lift(id,px+fx*hl,pz+fz*hl),hB=S2lift(id,px-fx*hl,pz-fz*hl),hC=S2lift(id,px,pz);/* [Claude] 上拱橋：前後輪各貼橋面，車身依坡度俯仰 */p.position.set(px,.34+Math.max((hF+hB)/2,hC-.03),pz);p.rotation.z=Math.atan2(hF-hB,2*hl)}else p.position.set(px,.34,pz)}p.rotation.y=q[2]-Math.PI/2})})}
+function vehHL(p){if(p.userData.hl!==undefined)return p.userData.hl;const r=p.rotation.clone();p.rotation.set(0,0,0);p.updateMatrixWorld(true);const bb=new THREE.Box3(),tb=new THREE.Box3();p.traverse(o=>{if(!o.isMesh||o.userData.skipAudit||!o.geometry||(o.material&&o.material.blending===THREE.AdditiveBlending))return;o.geometry.computeBoundingBox();tb.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld);bb.union(tb)});p.rotation.copy(r);p.updateMatrixWorld(true);return p.userData.hl=bb.isEmpty()?.15:(bb.max.x-bb.min.x+(bb.max.z-bb.min.z)>0?Math.max(bb.max.x-bb.min.x,bb.max.z-bb.min.z):.3)/2*.8}
 function mkSpec(i,off){const Z=mkPerson([0xf1c9a5,0xe0ac82,0xc68863,0x8d5a3c][i%4],[0xe8574a,0x3f7fc0,0xf2b632,0x4fa36a,0x8a5fb0,0xf4f1e8][i%6],[0x2f3a4f,0x3b4a6a,0x6a5a4a][i%3],[0x2a1d14,0x5a3a22,0xc9a050,0x1a1a1a][i%4],i%4,0xc8553d,i%3===1?'skirt':undefined,i%5===0?'straw':null);
  return{Z,upd:t=>{const c=((t*.11+off)%1)<.22,s=Math.sin(t*14+off*9);Z.a[0].rotation.x=c?-1.2+s*.12:0;Z.a[1].rotation.x=c?-1.2-s*.12:0;Z.a[0].rotation.z=c?.5:0;Z.a[1].rotation.z=c?-.5:0;Z.e[0].rotation.x=Z.e[1].rotation.x=c?-.9:0;Z.tor.rotation.y=Math.sin(t*.7+off*5)*.05}}}
 function plaza(g,id,k,pz,rn){const pd=new THREE.Mesh(new THREE.CylinderGeometry(1.4,1.4,.03,36),new THREE.MeshStandardMaterial({color:0xd8cdb4,roughness:.9,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4}));pd.position.set(pz.x,.345,pz.z);pd.receiveShadow=true;g.add(pd);
  const rim=new THREE.Mesh(new THREE.TorusGeometry(1.4,.03,6,40),M(0xa89a7a));rim.rotation.x=Math.PI/2;rim.position.set(pz.x,.36,pz.z);g.add(rim);
  const types=({p:['puppet','violin','juggler'],v:['violin','singer','statue'],b:['violin','dancer','magician'],k:['accordion','painter','juggler'],c:['puppet','accordion','painter']})[id],a0=rn()*6.283;
- types.forEach((ty,i)=>{const a=a0+i*2.094,dx=Math.cos(a),dz=Math.sin(a),B=mkBusker(ty);B.G.position.set(pz.x+dx*.5,.36,pz.z+dz*.5);B.G.rotation.y=Math.atan2(dx,dz);g.add(B.G);BUSK.push(B);
-  [-1,1].forEach((sd,j)=>{const S=mkSpec(i*2+j+k,rn());S.Z.g.position.set(pz.x+dx*1.05-dz*sd*.3,.36,pz.z+dz*1.05+dx*sd*.3);S.Z.g.rotation.y=Math.atan2(-dx,-dz);g.add(S.Z.g);BUSK.push(S)})});
+ types.forEach((ty,i)=>{const a=a0+i*2.094,dx=Math.cos(a),dz=Math.sin(a),B=mkBusker(ty);B.G.scale.setScalar(PSC);B.G.position.set(pz.x+dx*.5,.345,pz.z+dz*.5);B.G.rotation.y=Math.atan2(dx,dz);g.add(B.G);BUSK.push(B);
+  [-1,1].forEach((sd,j)=>{const S=mkSpec(i*2+j+k,rn());S.Z.g.scale.setScalar(PSC);S.Z.g.position.set(pz.x+dx*1.05-dz*sd*.3,.345,pz.z+dz*1.05+dx*sd*.3);S.Z.g.rotation.y=Math.atan2(-dx,-dz);g.add(S.Z.g);BUSK.push(S)})});
  PLAZA.push({id,g,x:pz.x,z:pz.z});LAY[id].pz=pz}
 const sea=new THREE.Mesh(new THREE.CircleGeometry(300,48),new THREE.MeshBasicMaterial({color:0x4a6a9a,transparent:true,opacity:.85}));sea.rotation.x=-Math.PI/2;sea.position.y=-3.2;sc.add(sea);
 const CTX=(()=>{const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d'),g=x.createRadialGradient(64,64,4,64,64,62);g.addColorStop(0,'rgba(255,255,255,.95)');g.addColorStop(.55,'rgba(255,255,255,.5)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,128,128);return new THREE.CanvasTexture(c)})();
@@ -226,9 +863,9 @@ function mkAnimal(kind){const G=new THREE.Group();let upd=()=>{};
 function smokeUp(G,x,y,z){const sp=[0,1,2].map(i=>{const m=new THREE.Sprite(new THREE.SpriteMaterial({map:CTX,color:0xbbbbbb,transparent:true,opacity:.4,depthWrite:false}));m.scale.setScalar(.35);G.add(m);return m});return{upd:t=>sp.forEach((m,i)=>{const f=(t*.3+i/3)%1;m.position.set(x+Math.sin(f*5+i)*.08,y+f*.9,z);m.material.opacity=.4*(1-f);m.scale.setScalar(.25+f*.35)})}}
 function mkSeat(i,off){const S=mkSpec(i,off),Z=S.Z;Z.l[0].rotation.x=Z.l[1].rotation.x=-1.45;Z.k[0].rotation.x=Z.k[1].rotation.x=1.5;const u=S.upd;S.upd=t=>{u(t);Z.l[0].rotation.x=Z.l[1].rotation.x=-1.45;Z.k[0].rotation.x=Z.k[1].rotation.x=1.5};return S}
 function stripeTex(c1,c2,n){const c=document.createElement('canvas');c.width=256;c.height=16;const x=c.getContext('2d');for(let i=0;i<n;i++){x.fillStyle=i%2?c2:c1;x.fillRect(i*256/n,0,256/n+1,16)}return new THREE.CanvasTexture(c)}
-function mkEvent(id){const E=EVT[id],G=new THREE.Group();G.position.set(E.x,0,E.z);sc.add(G);const disc=new THREE.Mesh(new THREE.CylinderGeometry(2.6,2.6,.05,40),M({p:0xd8d0bc,v:0xb8d49a,k:0xe3cf9a,b:0xd9c6a0,c:0xe0cfae}[id]));disc.position.y=.025;disc.receiveShadow=true;G.add(disc);
+const EVG={};function mkEvent(id){const E=EVT[id],G=new THREE.Group();EVG[id]=G;G.position.set(E.x,0,E.z);sc.add(G);const disc=new THREE.Mesh(new THREE.CylinderGeometry(2.6,2.6,.05,40),M({p:0xd8d0bc,v:0xb8d49a,k:0xe3cf9a,b:0xd9c6a0,c:0xe0cfae}[id]));disc.position.y=.025;disc.receiveShadow=true;G.add(disc);
  const put=(B,x,y,z,ry)=>{B.G.position.set(x,y,z);B.G.rotation.y=ry||0;G.add(B.G);BUSK.push(B)},spec=(S,x,y,z,ry)=>{S.Z.g.position.set(x,y,z);S.Z.g.rotation.y=ry||0;G.add(S.Z.g);BUSK.push(S)},fac=(x,z,tx,tz)=>Math.atan2(tx-x,tz-z);let n=0;
- const bulbs=(y0,w,k,z,dip)=>{for(let i=0;i<k;i++){const m=new THREE.Mesh(new THREE.SphereGeometry(.04,6,5),new THREE.MeshBasicMaterial({color:0xffe9a0}));m.position.set(-w/2+i*w/(k-1),y0-Math.sin(i/(k-1)*Math.PI)*dip,z);G.add(m)}};
+ const bulbs=(y0,w,k,z,dip)=>{for(let i=0;i<k;i++){const m=new THREE.Mesh(new THREE.SphereGeometry(.04,6,5),S2LAMP);m.userData.bulb=1;m.position.set(-w/2+i*w/(k-1),y0-Math.sin(i/(k-1)*Math.PI)*dip,z);G.add(m)}};
  if(id==='p'){const f=new THREE.Mesh(new THREE.CylinderGeometry(.35,.4,.12,16),M(0xb9b3a6));f.position.y=.1;G.add(f);const wt=new THREE.Mesh(new THREE.CylinderGeometry(.3,.3,.02,16),new THREE.MeshStandardMaterial({color:0x6cc0ee,roughness:.2}));wt.position.y=.17;G.add(wt);cy(G,.04,.06,.4,8,0xb9b3a6,0,.35,0);
   const jets=[0,1,2,3].map(i=>{const m=new THREE.Mesh(new THREE.SphereGeometry(.03,6,5),new THREE.MeshBasicMaterial({color:0xbfe6ff}));G.add(m);return m});BUSK.push({upd:t=>jets.forEach((m,i)=>{const f=(t*.8+i/4)%1,a=i*1.57;m.position.set(Math.cos(a)*f*.3,.5+Math.sin(f*Math.PI)*.35,Math.sin(a)*f*.3)})});
   ['puppet','violin','juggler','magician','accordion'].forEach((ty,i)=>{const a=i*1.2566+.3,dx=Math.sin(a),dz=Math.cos(a);put(mkBusker(ty),dx*1.15,.05,dz*1.15,a);[-1,1].forEach((sd,j)=>spec(mkSpec(n++,Math.random()),dx*1.95-dz*sd*.35,.05,dz*1.95+dx*sd*.35,a+Math.PI))});
@@ -273,7 +910,24 @@ function mkEvent(id){const E=EVT[id],G=new THREE.Group();G.position.set(E.x,0,E.
 const rn2=i=>(Math.sin(i*12.9898)*43758.5453)%1*.5+.5;
 Object.keys(EVT).forEach(mkEvent);
 let tq=5;const tq_=()=>(tq=(tq*9301+49297)%233280)/233280;
-for(let i=0,n=0;n<54&&i<1500;i++){const x=-46+tq_()*92,z=-38+tq_()*64;if(!inP(x,z)||CT.some(c=>Math.hypot(x-c.x,z-c.z)<8.2)||DANP.some(p=>Math.hypot(x-p.x,z-p.z)<.9)||Object.values(EVT).some(e=>Math.hypot(x-e.x,z-e.z)<3.6))continue;n++;const t=new THREE.Group();t.position.set(x,0,z);t.scale.setScalar(.4+tq_()*.2);cy(t,.08,.12,.6,6,0x7a5638,0,.3,0);if(n%2)cn(t,.5,1.1,8,0x4f9a58,0,1.1,0);else{const l=new THREE.Mesh(new THREE.SphereGeometry(.55,10,8),M(0x7cc26a));l.position.y=1;t.add(l)}sc.add(t)}
+const ISTR=[];// 島上散布的樹：鐵道鋪好後，壓在鐵軌上的會移除
+for(let i=0,n=0;n<54&&i<1500;i++){const x=-46+tq_()*92,z=-38+tq_()*64;if(!inP(x,z)||CT.some(c=>Math.hypot(x-c.x,z-c.z)<8.2)||DANP.some(p=>Math.hypot(x-p.x,z-p.z)<.9)||Object.values(EVT).some(e=>Math.hypot(x-e.x,z-e.z)<3.6))continue;n++;const t=new THREE.Group();t.position.set(x,0,z);t.scale.setScalar(.4+tq_()*.2);cy(t,.08,.12,.6,6,0x7a5638,0,.3,0);if(n%2)cn(t,.5,1.1,8,SEAS.trees[n%SEAS.trees.length],0,1.1,0);else{const l=new THREE.Mesh(new THREE.SphereGeometry(.55,10,8),M(SEAS.trees[(n+1)%SEAS.trees.length]));l.position.y=1;t.add(l)}sc.add(t);ISTR.push(t)}
+// ===== 景點擺放預先計算：每個景點模型先建好，量出地面投影，再在原位附近找「整個模型都不壓到車道、人行道、河面、車輛轉彎軌跡、廣場與其他景點」且縮放最小的位置 =====
+const MODC={},FITS2={};
+(()=>{const T0=performance.now();CT.forEach(c=>{const id=c.id,L=LAY[id],rv=RVP[id];if(!L||!rv)return;const RW=(L.road?L.road.asphalt/2+(L.road.sidewalk||0):.325)+.085,CS=.075,N=Math.ceil(12.4/CS),O=-6.2,RVS=rv.map(v=>[v.x,v.z]);
+ const sd=(x,z,a,b)=>{const dx=b[0]-a[0],dz=b[1]-a[1],t=Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz||1)));return Math.hypot(x-a[0]-dx*t,z-a[1]-dz*t)};
+ const free=new Uint8Array(N*N);for(let i=0;i<N;i++)for(let j=0;j<N;j++){const x=O+(i+.5)*CS,z=O+(j+.5)*CS;if(Math.hypot(x,z)>6.0)continue;let ok=true;for(const e of L.E)if(sd(x,z,L.pp[e[0]],L.pp[e[1]])<RW){ok=false;break}if(ok)for(let q=0;q<RVS.length-1;q++){const A=RVS[q];if(Math.abs(A[0]-x)>.6&&Math.abs(A[1]-z)>.6)continue;if(sd(x,z,A,RVS[q+1])<.34){ok=false;break}}if(ok&&!vehClear(id,x,z,.125))ok=false;free[i*N+j]=ok?1:0}
+ const isFree=(x,z)=>{const i=Math.floor((x-O)/CS),j=Math.floor((z-O)/CS);return i>=0&&j>=0&&i<N&&j<N&&free[i*N+j]===1};
+ const occ=[];if(L.pz0)occ.push({x:L.pz0.x,z:L.pz0.z,r:L.pz0.R+.15});
+ const items=[];let j=0;P.forEach((p,i)=>{if(p[0]!==id)return;const jj=j++;if(id==='v'&&(p[1]==='s'||p[1]==='m')&&!(CITY3D.v&&CITY3D.v[p[2]])){/* 平台地標（大摩天輪）：之後由平台建立，這裡用固定圓形投影 */const pts=[];for(let k=0;k<12;k++)pts.push([Math.cos(k/12*6.283)*.5,Math.sin(k/12*6.283)*.5]);items.push({p,i,j:jj,pts,r:.5,pri:0});return}const G=model(p,i,c);G.updateMatrixWorld(true);const pts=[],mb=new THREE.Box3();/* 以每個零件自己的地面框取樣（比整體外框準確：圓塔、L 形建築不會被當成大方塊） */const SGS=new Set(signs);G.traverse(o=>{if(!o.isMesh||(o.material&&o.material.visible===false)||SGS.has(o))return;/* 名稱看板、圖示看板浮在空中，不算地面投影 */mb.setFromObject(o);if(mb.isEmpty()||mb.max.y-G.position.y<.12*G.scale.y)return;const x0=mb.min.x-G.position.x,x1=mb.max.x-G.position.x,z0=mb.min.z-G.position.z,z1=mb.max.z-G.position.z;pts.push([x0,z0],[x1,z0],[x0,z1],[x1,z1],[(x0+x1)/2,(z0+z1)/2],[(x0+x1)/2,z0],[(x0+x1)/2,z1],[x0,(z0+z1)/2],[x1,(z0+z1)/2])});{const seen=new Set(),U=[];pts.forEach(q=>{const k=Math.round(q[0]/.05)+','+Math.round(q[1]/.05);if(!seen.has(k)){seen.add(k);U.push(q)}});pts.length=0;U.forEach(q=>pts.push(q))}const r=pts.reduce((m,q)=>Math.max(m,Math.hypot(q[0],q[1])),.1);MODC[i]=G;items.push({p,i,j:jj,pts,r,pri:{s:0,m:1,x:2,r:3,w:4}[p[1]]??5})});
+ items.sort((a,b)=>a.pri-b.pri||b.r-a.r);
+ const fits=(x,z,it,s)=>{if(Math.hypot(x,z)+it.r*s>5.95)return false;for(const o of occ)if(Math.hypot(o.x-x,o.z-z)<o.r+it.r*s*.85+.04)return false;for(const q of it.pts)if(!isFree(x+q[0]*s,z+q[1]*s))return false;return true};
+ items.forEach(it=>{const q0=L.po[it.j];let best=null;const SS=[1,.92,.84,.76,.68,.6,.52,.44,.36,.3];
+  for(const s of SS){if(best&&best.s>=s)break;for(let rr=0;rr<=(s<.4?3.2:2.4);rr+=.12){const n=rr?Math.ceil(rr*6.283/.12):1;let got=null;for(let k=0;k<n;k++){const a=k/n*6.283,x=q0[0]+Math.cos(a)*rr,z=q0[1]+Math.sin(a)*rr;if(fits(x,z,it,s)){got={x,z,s,d:rr};break}}if(got){/* 越近越好；同樣大小時取最近 */if(!best||got.s>best.s||(got.s===best.s&&got.d<best.d))best=got;break}}if(best&&best.s===s)break}
+  if(!best)best={x:q0[0],z:q0[1],s:.44,d:0};L.po[it.j]=[best.x,best.z];FITS2[it.i]=best.s;(L.prad||(L.prad=[]))[it.j]=it.r*best.s;occ.push({x:best.x,z:best.z,r:it.r*best.s});
+  // 底座圓盤：縮到不壓到車道／人行道／河面為止，放不下就拿掉
+  const G=MODC[it.i];if(G&&G.children[0]&&G.children[0].geometry&&G.children[0].geometry.type==='CylinderGeometry'){const D=G.children[0],k=G.scale.x*best.s;let rr=null;for(let r=.48;r>=.2;r-=.04){let ok=true;for(let a=0;a<16&&ok;a++)if(!isFree(best.x+Math.cos(a/16*6.283)*r*k,best.z+Math.sin(a/16*6.283)*r*k))ok=false;if(ok){rr=r;break}}if(rr===null)D.visible=false;else if(rr<.48)D.scale.set(rr/.48,1,rr/.48)}})});
+ window.S2PRE_MS=performance.now()-T0;if(typeof window!=='undefined'&&window.S2VSYNC)window.S2VSYNC()})();
 CT.forEach((c,k)=>{const g=new THREE.Group();g.position.set(c.x,0,c.z);g.userData.k=k;
  const PFc=typeof PF==='function'?PF(c.id):null,V3c=!PFc&&typeof V3ON!=='undefined'&&V3ON&&c.id==='v';if(PFc)g.add(PFc.group);else if(V3c)V3base(g);else{const pl=new THREE.Mesh(new THREE.CylinderGeometry(6.85,6.85,.28,64),M(PC[c.id].rim));pl.position.y=.13;g.add(pl)}
  const mpl=new THREE.Mesh(new THREE.PlaneGeometry(13.4,13.4),(()=>{const tx=cityMap(c.id),mm=new THREE.MeshStandardMaterial({map:tx,emissiveMap:tx,emissive:0xffffff,emissiveIntensity:.3,roughness:.95,transparent:true,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});mapMats.push(mm);if(V3c)V3.mapMat=mm;return mm})());mpl.rotation.x=-Math.PI/2;mpl.position.y=.33;mpl.receiveShadow=true;g.add(mpl);if(PFc)mpl.visible=false;
@@ -292,8 +946,8 @@ CT.forEach((c,k)=>{const g=new THREE.Group();g.position.set(c.x,0,c.z);g.userDat
  if(0){const pr=new THREE.Mesh(new THREE.BoxGeometry(2.8,.8,.8),M(0xf0e4c8));pr.position.y=1.3;g.add(pr);const tw=new THREE.Mesh(new THREE.SphereGeometry(.5,14,10,0,6.28,0,1.6),M(0xc8553d));tw.position.y=1.7;g.add(tw)}
  sc.add(g);isl.push(g);
  if(PFc)PFdecor(g,c.id);else{river(g,c.id);decorate(g,c.id,k)}if(V3c){const mm=V3.mapMat,tx=V3map();mm.map=tx;mm.emissiveMap=tx;mm.needsUpdate=true}const pp=LAY[c.id].pp;let j=0;
- P.forEach((p,i)=>{if(p[0]!==c.id)return;const q=pp[j++],L0=Math.hypot(q[0],q[1])||1,pg=new THREE.Group();pg.position.set(q[0]+q[0]/L0*.75,.27,q[1]+q[1]/L0*.75);
-  const hd=new THREE.Mesh(new THREE.SphereGeometry(.6,8,6),new THREE.MeshBasicMaterial({visible:false}));hd.position.y=.9;hd.userData.i=i;hd.add(model(p,i,c));pg.add(hd);g.add(pg);hits.push(hd);
+ P.forEach((p,i)=>{if(p[0]!==c.id)return;const q=LAY[c.id].po[j++],pg=new THREE.Group();pg.position.set(q[0],.27,q[1]);
+  const hd=new THREE.Mesh(new THREE.SphereGeometry(.6,8,6),new THREE.MeshBasicMaterial({visible:false}));hd.position.y=.9;hd.userData.i=i;{const Gm=MODC[i]||model(p,i,c),fs=FITS2[i]||1;if(fs<1)Gm.scale.multiplyScalar(fs);(window.FITS=window.FITS||[]).push([c.id,p[2],fs]);hd.add(Gm)}pg.add(hd);g.add(pg);hits.push(hd);
   const l=document.createElement('div');l.className='lb pl';l.textContent=p[3]+' '+p[2];$('#labels').appendChild(l);
   pins.push({p,g:pg,hd,l,i})});
  const l=document.createElement('div');l.className='lb cl';l.innerHTML=c.n+'<small>'+CEN(c)+'</small>';$('#labels').appendChild(l);c.l=l});
@@ -311,22 +965,28 @@ for(let i=0;i<0;i++){const a=i*.449,lp=new THREE.Group();lp.position.set(Math.co
 live.push(t=>{WT.offset.x=-t*.12;BUSK.forEach(b=>b.upd(t))});
 const MAPL=[];[[8,-1.1],[27,1.7],[-18,-3]].forEach(q=>{const o=new THREE.Object3D();o.position.set(q[0],.5,q[1]);o.userData.off=.01;sc.add(o);const l=document.createElement('div');l.className='lb mapl rv';l.textContent='多瑙河 Danube';$('#labels').appendChild(l);MAPL.push({l,o,ov:1})});PLAZA.forEach(q=>{const o=new THREE.Object3D();o.position.set(q.x,1.1,q.z);o.userData.off=.01;q.g.add(o);const l=document.createElement('div');l.className='lb mapl';l.textContent='🎭 街頭表演';$('#labels').appendChild(l);MAPL.push({l,o,city:q.id})});Object.keys(EVT).forEach(id=>{const E=EVT[id],o=new THREE.Object3D();o.position.set(E.x,2.4,E.z);o.userData.off=.01;sc.add(o);const l=document.createElement('div');l.className='lb mapl';l.textContent=E.ico+' '+E.n;$('#labels').appendChild(l);MAPL.push({l,o,city:id,ev:1})});
 isl.forEach((g,k)=>{const id=CT[k].id,ad=(x,z,txt,cls)=>{const o=new THREE.Object3D();o.position.set(x,.5,z);o.userData.off=.01;g.add(o);const l=document.createElement('div');l.className='lb mapl '+cls;l.textContent=txt;$('#labels').appendChild(l);MAPL.push({l,o,city:id})};
- LBL[id].filter(l=>!/河/.test(l[2])).forEach(l=>{const q=prj(l[0],l[1]);ad(q[0],q[1],l[2],'')});
+ LBL[id].filter(l=>!/河/.test(l[2])).forEach(l=>{const q=prj(l[0],l[1],id);ad(q[0],q[1],l[2],'')});
  if(typeof S2BR!=='undefined'&&S2BR[id])ad(S2BR[id].x,S2BR[id].z,S2BR[id].n,'rv');
  const nm=TTR({p:'伏爾塔瓦河 Vltava',v:'多瑙河 Donau',b:'多瑙河 Duna',k:'多瑙河 Dunaj',c:'伏爾塔瓦河 Vltava'}[id]),pts=RVP[id];[.28,.72].forEach(f=>{const p=pts[Math.floor(f*(pts.length-1))];ad(p.x,p.z,nm,'rv')})});
 let DT=0,LT=0;live.push(t=>{DT=Math.min(.1,Math.max(0,t-LT));LT=t});
 const wrapA=a=>{while(a>Math.PI)a-=6.283;while(a<-Math.PI)a+=6.283;return a};
-const WK=[],SWO=.21;function mkW(id,sp,off){const L=LAY[id],a=Math.floor(Math.random()*L.pp.length),w={L,a,b:L.adj[a][0],t:Math.random(),prev:-1,sp,off,x:0,z:0,h:0,ph:Math.random()*6,path:[],mv:1};WK.push(w);return w}
+const WK=[],SWO=.21;function mkW(id,sp,off){const L=LAY[id],a=(L.cn&&L.cn.length?L.cn[Math.floor(Math.random()*L.cn.length)]:Math.floor(Math.random()*L.pp.length)),w={L,a,b:L.adj[a][0],t:Math.random(),prev:-1,sp,off,x:0,z:0,h:0,ph:Math.random()*6,path:[],mv:1};WK.push(w);return w}
 function stepW(w,dt){if(w.mv){const A=w.L.pp[w.a],B=w.L.pp[w.b];w.t+=w.sp*dt/(Math.hypot(B[0]-A[0],B[1]-A[1])||1);
  if(w.t>=1){w.t=0;w.prev=w.a;w.a=w.b;let nb=w.path.length?w.path.shift():null;if(nb==null){const ns=w.L.adj[w.a].filter(n=>n!==w.prev),c=ns.length?ns:w.L.adj[w.a];nb=c[Math.floor(Math.random()*c.length)]}w.b=nb}w.ph+=w.sp*dt*(w.pm||7)}
  const A=w.L.pp[w.a],B=w.L.pp[w.b],dx=B[0]-A[0],dz=B[1]-A[1],l=Math.hypot(dx,dz)||1;const sw=w.L.swo||SWO,so=w.off<0?-sw:sw;w.x=A[0]+dx*w.t-dz/l*so;w.z=A[1]+dz*w.t+dx/l*so;w.h+=wrapA(Math.atan2(dx,dz)-w.h)*Math.min(1,dt*7)}
 function bfs(L,from,to){const q=[from],pr={};pr[from]=-1;while(q.length){const u=q.shift();if(u===to)break;L.adj[u].forEach(v=>{if(pr[v]===undefined){pr[v]=u;q.push(v)}})}const p=[];let u=to;while(u!==from&&u!==undefined&&u!==-1){p.unshift(u);u=pr[u]}return p}
 function gait(Z,ph,mv){const s=Math.sin(ph)*mv,c=Math.cos(ph)*mv;Z.l[0].rotation.x=s*.65;Z.l[1].rotation.x=-s*.65;Z.k[0].rotation.x=Math.max(0,-c)*.9;Z.k[1].rotation.x=Math.max(0,c)*.9;Z.a[0].rotation.x=-s*.5;Z.a[1].rotation.x=s*.5;Z.a[0].rotation.z=Z.a[1].rotation.z=0;Z.e[0].rotation.x=Z.e[1].rotation.x=-.3;Z.tor.rotation.y=s*.12;Z.tor.rotation.x=.06*mv;Z.hd.rotation.y=-s*.06;return Math.abs(c)*.018}
 const SK=[0xf1c9a5,0xe0ac82,0xc68863,0x8d5a3c],SH=[0xe8574a,0x3f7fc0,0xf2b632,0x4fa36a,0x8a5fb0,0xf4f1e8,0x2f3a4f],PN=[0x2f3a4f,0x3b4a6a,0x6a5a4a,0x222222],HR=[0x2a1d14,0x5a3a22,0xc9a050,0x1a1a1a];
-isl.forEach((g,k)=>{const id=CT[k].id;if(typeof PFon==='function'&&PFon(id)){for(let i=0;i<5;i++)PFwalker(g,id,i);PFtraffic(g,id);return}for(let i=0;i<3;i++){const Z=mkPerson(SK[i%4],SH[i%7],PN[i%4],HR[(i*3)%4],i%4,0xc8553d,undefined,i%6===0?['cap','dome','straw','beanie','bucket'][i%5]:null),w=Object.assign(mkW(id,.22+Math.random()*.12,(i%2?1:-1)*.04),{pm:18});g.add(Z.g);live.push(t=>{stepW(w,DT);const b=gait(Z,w.ph,1);Z.g.position.set(w.x,.37+b,w.z);Z.g.rotation.y=w.h})}
- S2walk(g,id,k);for(let i=0;i<2;i++)addVeh(g,id,(typeof V3ON!=='undefined'&&V3ON&&id==='v'?V3car:mkCar)([0xe8574a,0x5b8fd9][i]),.5+Math.random()*.2,1.2);
- addVeh(g,id,(typeof V3ON!=='undefined'&&V3ON&&id==='v'?V3bus:mkBus)(({p:0x2f6fb0,v:0xd0242a,b:0x3f7fc0,k:0x2f9a5a,c:0xd9892b})[id]),.45+Math.random()*.1,1.1);
- if(id!=='c'&&!(typeof V3ON!=='undefined'&&V3ON&&id==='v'))addVeh(g,id,S2tram(id),.4+Math.random()*.1,1.1)});
+isl.forEach((g,k)=>{const id=CT[k].id;const PFc=typeof PFon==='function'&&PFon(id);// 維也納行人改用與布拉格相同的行人造型（有腳、會走路擺動）
+ for(let i=0;i<(PFc?5:3);i++){const Z=mkPerson(SK[i%4],SH[i%7],PN[i%4],HR[(i*3)%4],i%4,0xc8553d,undefined,i%6===0?['cap','dome','straw','beanie','bucket'][i%5]:null),w=Object.assign(mkW(id,.22+Math.random()*.12,(i%2?1:-1)*.04),{pm:18});Z.g.scale.setScalar(PSC);g.add(Z.g);live.push(t=>{stepW(w,DT);const b=gait(Z,w.ph,1);Z.g.position.set(w.x,.353+b*PSC+(typeof S2lift==='function'?S2lift(id,w.x,w.z):0),w.z);Z.g.rotation.y=w.h})}
+ if(PFc){PFtraffic(g,id);return}
+ S2walk(g,id,k);
+ // 車輛比照維也納：使用維也納平台的汽車、公車、電車造型（實際尺寸，縮放 1）；維也納平台不存在時退回舊造型
+ const VP=typeof PFon==='function'&&PFon('v')?PF('v'):null;
+ if(VP){[0xe8574a,0x5b8fd9].forEach(c=>addVeh(g,id,PFwrap(VP.makeCar(c)),.5+Math.random()*.2,VSC));if(typeof S2vehBus==='function'){/* 依各城市實際車輛：電車、公車、計程車 */addVeh(g,id,PFwrap(S2vehBus(id)),.45+Math.random()*.1,VSC);(S2LIV[id].tram||[]).forEach((_,j)=>addVeh(g,id,PFwrap(S2vehTram(id,j)),.38+Math.random()*.1,VSC));addVeh(g,id,PFwrap(S2vehTaxi(id)),.55+Math.random()*.15,VSC);return}addVeh(g,id,PFwrap(VP.makeBus()),.45+Math.random()*.1,VSC);if(id!=='c')addVeh(g,id,PFwrap(VP.makeTram()),.4+Math.random()*.1,VSC);return}
+ for(let i=0;i<2;i++)addVeh(g,id,mkCar([0xe8574a,0x5b8fd9][i]),.5+Math.random()*.2,1.2);
+ addVeh(g,id,mkBus(({p:0x2f6fb0,v:0xd0242a,b:0x3f7fc0,k:0x2f9a5a,c:0xd9892b})[id]),.45+Math.random()*.1,1.1);
+ if(id!=='c')addVeh(g,id,S2tram(id),.4+Math.random()*.1,1.1)});
 function mkBike(i){const G=new THREE.Group(),Z=mkPerson(SK[i%4],SH[(i*2+1)%7],PN[i%4],HR[(i*3)%4],i%4,0xe8574a,undefined,i%2?'cap':null),wh=[];
  [-1,1].forEach(s=>{const w=new THREE.Group();w.position.set(0,.09,s*.17);const t=new THREE.Mesh(new THREE.TorusGeometry(.085,.012,6,16),M(0x222222));t.rotation.y=Math.PI/2;w.add(t);const sp=new THREE.Mesh(new THREE.BoxGeometry(.01,.17,.008),M(0x888888));w.add(sp);G.add(w);wh.push(w)});
  const bar=new THREE.Mesh(new THREE.CylinderGeometry(.01,.01,.36,5),M(0x3a4a6a));bar.rotation.x=Math.PI/2;bar.position.set(0,.17,0);G.add(bar);const hb=new THREE.Mesh(new THREE.CylinderGeometry(.01,.01,.14,5),M(0x3a4a6a));hb.rotation.z=Math.PI/2;hb.position.set(0,.22,.17);G.add(hb);
@@ -335,8 +995,8 @@ function mkSkate(i){const G=new THREE.Group(),Z=mkPerson(SK[i%4],SH[(i*3+2)%7],P
  const bd=new THREE.Mesh(new THREE.BoxGeometry(.09,.012,.3),M(0xe8574a));bd.position.y=.045;G.add(bd);[-1,1].forEach(a=>[-1,1].forEach(b=>{const w=new THREE.Mesh(new THREE.CylinderGeometry(.02,.02,.015,8),M(0x222222));w.rotation.z=Math.PI/2;w.position.set(a*.05,.02,b*.09);G.add(w)}));
  Z.g.position.set(0,.05,0);Z.g.rotation.y=Math.PI/2;G.add(Z.g);return{G,Z}}
 isl.forEach((g,k)=>{const id=CT[k].id;if(typeof PFon==='function'&&PFon(id))return;
- for(let i=0;i<2;i++){const B=mkBike(i+k),w=mkW(id,.34+Math.random()*.1,0);g.add(B.G);live.push(t=>{stepW(w,DT);const s=Math.sin(w.ph*1.2),Z=B.Z;B.G.position.set(w.x,.34,w.z);B.G.rotation.y=w.h;Z.l[0].rotation.x=-.9+s*.6;Z.l[1].rotation.x=-.9-s*.6;Z.k[0].rotation.x=1+Math.max(0,s)*.4;Z.k[1].rotation.x=1+Math.max(0,-s)*.4;Z.a[0].rotation.x=Z.a[1].rotation.x=-1;Z.e[0].rotation.x=Z.e[1].rotation.x=-.2;Z.tor.rotation.x=.3;B.wh.forEach(q=>q.rotation.x=-w.ph*1.5)})}
- for(let i=0;i<2;i++){const B=mkSkate(i+k),w=mkW(id,.27+Math.random()*.08,0);g.add(B.G);live.push(t=>{stepW(w,DT);const Z=B.Z,s=Math.sin(t*3+i);B.G.position.set(w.x,.34,w.z);B.G.rotation.y=w.h;Z.l[0].rotation.x=.3;Z.l[1].rotation.x=-.3;Z.k[0].rotation.x=.5;Z.k[1].rotation.x=.5;Z.a[0].rotation.z=-.7+s*.15;Z.a[1].rotation.z=.7-s*.15;Z.tor.rotation.z=s*.06})}});
+ for(let i=0;i<2;i++){const B=mkBike(i+k),w=mkW(id,.34+Math.random()*.1,0);B.G.scale.setScalar(PSC);g.add(B.G);live.push(t=>{stepW(w,DT);const s=Math.sin(w.ph*1.2),Z=B.Z;B.G.position.set(w.x,.34,w.z);B.G.rotation.y=w.h;Z.l[0].rotation.x=-.9+s*.6;Z.l[1].rotation.x=-.9-s*.6;Z.k[0].rotation.x=1+Math.max(0,s)*.4;Z.k[1].rotation.x=1+Math.max(0,-s)*.4;Z.a[0].rotation.x=Z.a[1].rotation.x=-1;Z.e[0].rotation.x=Z.e[1].rotation.x=-.2;Z.tor.rotation.x=.3;B.wh.forEach(q=>q.rotation.x=-w.ph*1.5)})}
+ for(let i=0;i<2;i++){const B=mkSkate(i+k),w=mkW(id,.27+Math.random()*.08,0);B.G.scale.setScalar(PSC);g.add(B.G);live.push(t=>{stepW(w,DT);const Z=B.Z,s=Math.sin(t*3+i);B.G.position.set(w.x,.34,w.z);B.G.rotation.y=w.h;Z.l[0].rotation.x=.3;Z.l[1].rotation.x=-.3;Z.k[0].rotation.x=.5;Z.k[1].rotation.x=.5;Z.a[0].rotation.z=-.7+s*.15;Z.a[1].rotation.z=.7-s*.15;Z.tor.rotation.z=s*.06})}});
 // fireworks
 const FW=[],FQ=[];
 function burst(x,y,z,col){const N=70,pos=new Float32Array(N*3),cols=new Float32Array(N*3),vel=[],cc=new THREE.Color(col);for(let i=0;i<N;i++){pos[i*3]=x;pos[i*3+1]=y;pos[i*3+2]=z;const a=Math.random()*6.283,b=Math.acos(2*Math.random()-1),sp=1.6+Math.random()*1.4;vel.push([Math.sin(b)*Math.cos(a)*sp,Math.cos(b)*sp,Math.sin(b)*Math.sin(a)*sp]);const hc=cc.clone().offsetHSL((Math.random()-.5)*.08,0,(Math.random()-.5)*.2);cols[i*3]=hc.r;cols[i*3+1]=hc.g;cols[i*3+2]=hc.b}
@@ -344,13 +1004,13 @@ function burst(x,y,z,col){const N=70,pos=new Float32Array(N*3),cols=new Float32A
  const pt=new THREE.Points(geo,new THREE.PointsMaterial({size:.22,vertexColors:true,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false}));pt.frustumCulled=false;sc.add(pt);FW.push({pt,pos,vel,age:0})}
 function fireAt(Z,delay){const v=new THREE.Vector3();Z.g.getWorldPosition(v);FQ.push({at:delay,x:v.x+(Math.random()-.5)*2,y:v.y+2.4+Math.random()*1.5,z:v.z+(Math.random()-.5)*2,col:[0xff5577,0xffd54a,0x5ad7ff,0x7dff8a,0xc08cff][Math.floor(Math.random()*5)]})}
 live.push(t=>{FQ.forEach(q=>q.at-=DT);for(let i=FQ.length-1;i>=0;i--)if(FQ[i].at<=0){burst(FQ[i].x,FQ[i].y,FQ[i].z,FQ[i].col);FQ.splice(i,1)}
- for(let i=FW.length-1;i>=0;i--){const f=FW[i];f.age+=DT;f.vel.forEach((v,j)=>{v[1]-=2.2*DT;f.pos[j*3]+=v[0]*DT;f.pos[j*3+1]+=v[1]*DT;f.pos[j*3+2]+=v[2]*DT});f.pt.geometry.attributes.position.needsUpdate=true;f.pt.material.opacity=Math.max(0,1-f.age/1.8);if(f.age>1.8){sc.remove(f.pt);f.pt.geometry.dispose();f.pt.material.dispose();FW.splice(i,1)}}});
+ for(let i=FW.length-1;i>=0;i--){const f=FW[i];f.age+=DT;f.vel.forEach((v,j)=>{v[1]-=2.2*DT;f.pos[j*3]+=v[0]*DT;f.pos[j*3+1]+=v[1]*DT;f.pos[j*3+2]+=v[2]*DT});f.pt.geometry.attributes.position.needsUpdate=true;f.pt.material.opacity=Math.max(0,1-f.age/1.8)*(f.k||1);if(f.age>1.8){sc.remove(f.pt);f.pt.geometry.dispose();f.pt.material.dispose();FW.splice(i,1)}}});
 // four friends
 let ROLES=[{n:'MK',g:'m',st:0,hc:'#1a1a1a',sk:'#e0ac82',sh:'#f4f1e8',pn:'#2a2a2a',hat:'none',hatc:'#c8553d',out:'pants',av:'MK',bio:'喜歡看地圖和建築的探險隊長',bioEn:'I love maps and architecture, and I lead our exploring team.'},{n:'Olivia',g:'f',st:1,hc:'#8a6a4a',sk:'#f1c9a5',sh:'#f4f1e8',pn:'#3b4a6a',hat:'none',hatc:'#c8553d',out:'pants',av:'Olivia',bio:'愛逛咖啡館與市集的美食雷達',bioEn:'I am the food radar who loves cafes and markets.'},{n:'Jason',g:'m',st:0,hc:'#3a2a20',sk:'#f1c9a5',sh:'#4fa36a',pn:'#6a5a4a',hat:'cap',hatc:'#e8574a',out:'pants',av:'Jason',bio:'行程達人，最愛排路線',bioEn:'I plan our routes, and I love a good itinerary.'},{n:'Joanne',g:'f',st:2,hc:'#3a2a20',sk:'#e0ac82',sh:'#b07ad0',pn:'#4a4a6a',hat:'none',hatc:'#c8553d',out:'pants',av:'Joanne',bio:'喜歡拍照與收集明信片',bioEn:'I love taking photos and collecting postcards.'}];
 function spawnChars(){CH.forEach(o=>{if(o.Z.g.parent)o.Z.g.parent.remove(o.Z.g);o.lb.remove();o.bd.remove();const i=hits.indexOf(o.hb);if(i>=0)hits.splice(i,1)});CH.length=0;
- ROLES.forEach((r,n)=>{const h=c=>parseInt(String(c).slice(1),16),Z=mkPerson(h(r.sk),h(r.sh),h(r.pn),h(r.hc),r.st,h(r.hatc||'#c8553d'),r.out,r.hat&&r.hat!=='none'?r.hat:null);Z.g.scale.setScalar(1.15);Z.g.userData.off=.85;isl[hostK].add(Z.g);
+ ROLES.forEach((r,n)=>{const h=c=>parseInt(String(c).slice(1),16),Z=mkPerson(h(r.sk),h(r.sh),h(r.pn),h(r.hc),r.st,h(r.hatc||'#c8553d'),r.out,r.hat&&r.hat!=='none'?r.hat:null);Z.g.scale.setScalar(1);Z.g.userData.off=.75;isl[hostK].add(Z.g);
   const lb=document.createElement('div');lb.className='lb nm';const im=document.createElement('img');im.alt='';im.src=r.av&&r.av.startsWith('data:')?r.av:(AV[r.av]||AV.MK);const sp=document.createElement('span');sp.textContent=r.n;lb.appendChild(im);lb.appendChild(sp);$('#labels').appendChild(lb);
-  const bb=new THREE.Object3D();bb.userData.off=1.4;Z.g.add(bb);const hb=new THREE.Mesh(new THREE.SphereGeometry(.5,8,6),new THREE.MeshBasicMaterial({visible:false}));hb.position.y=.3;hb.userData.ch=n;Z.g.add(hb);hits.push(hb);
+  const bb=new THREE.Object3D();bb.userData.off=1.2;Z.g.add(bb);const hb=new THREE.Mesh(new THREE.SphereGeometry(.5,8,6),new THREE.MeshBasicMaterial({visible:false}));hb.position.y=.3;hb.userData.ch=n;Z.g.add(hb);hits.push(hb);
   const bd=document.createElement('div');bd.className='lb say';bd.style.opacity=0;$('#labels').appendChild(bd);
   CH.push({Z,nm:r.n,lb,bd,bb,hb,w:Object.assign(mkW(CT[hostK].id,.35,0),{pm:16}),st:'walk',cd:2+n*1.5,sk:n,chat:null})})}
 const DLG=[['嗨～！','嗨嗨～好久不見！','最近好嗎？','超好的！剛吃了好吃的','哪一家？帶我去！','走～一起去！'],['哇～好巧！','你也在這裡逛啊','這裡景點好多','我超愛這座城市','等等一起拍照吧','好啊！我請客～'],['你吃飽了嗎？','還沒～正餓著','那邊有人氣餐廳','真的？走吧！','順便去逛市場','好耶～衝啊！']],GL=['大家好～！！','終於碰面啦！','乾杯～🍻','來張合照吧！','一、二、三～','耶～！'];
@@ -358,14 +1018,15 @@ let hostK=0;spawnChars();
 function startChat(ms,lines,dur){track('chat');const ch={ms,lines,T:dur,tm:dur,nf:0};ms.forEach(o=>{o.st='chat';o.chat=ch;o.w.mv=0});for(let i=0;i<3;i++)fireAt(ms[0].Z,i*.2)}
 live.push(t=>{const dt=DT;
  const hk=fc?Math.max(0,CT.findIndex(c=>c.id===fc)):hostK;if(hk!==hostK){hostK=hk;CH.forEach(o=>{isl[hk].add(o.Z.g);o.w=Object.assign(mkW(CT[hk].id,.35,0),{pm:16});o.st='walk';o.chat=null;o.cd=3;o.bd.style.opacity=0})}
+ const late=typeof NATcrowd==='function'?NATcrowd():false;/* [Claude] 深夜 22:00–06:00：成員回家，不在街上逛（nature.js） */
  const done=new Set();
- CH.forEach((o,i)=>{o.cd-=dt;const Z=o.Z,w=o.w;
+ if(!late)CH.forEach((o,i)=>{o.cd-=dt;const Z=o.Z,w=o.w;
   if(o.st==='chat'){const ch=o.chat;if(!done.has(ch)){done.add(ch);ch.tm-=dt}
    const el=ch.T-ch.tm,idx=Math.floor(el/1.7),sp=ch.ms[idx%ch.ms.length];o.sayOn=sp===o;if(sp===o)o.bd.textContent=ch.lines[idx%ch.lines.length];
    const q=ch.ms[(ch.ms.indexOf(o)+1)%ch.ms.length];w.h+=wrapA(Math.atan2(q.w.x-w.x,q.w.z-w.z)-w.h)*Math.min(1,dt*8);
    const b=gait(Z,0,0);Z.a[1].rotation.z=2.3+Math.sin(t*10+i)*.4;Z.e[1].rotation.x=-.2;Z.a[0].rotation.z=-.25;Z.g.position.set(w.x,.37+Math.abs(Math.sin(t*6+i))*.03,w.z);Z.g.rotation.y=w.h;
    if(ch.tm<=0)ch.ms.forEach(m=>{m.st='walk';m.cd=22;m.chat=null;m.w.mv=1;m.w.path=[];m.bd.style.opacity=0;m.Z.a[1].rotation.z=0})}
-  else{o.sk-=dt;if(o.sk<=0){o.sk=3+Math.random()*2;const L=w.L;let tg;if(Math.random()<.65){const f=CH[(i+1+Math.floor(Math.random()*Math.max(1,CH.length-1)))%CH.length].w;tg=f.t<.5?f.a:f.b}else tg=Math.floor(Math.random()*L.pp.length);w.path=tg===w.b?[]:bfs(L,w.b,tg)}
+  else{o.sk-=dt;if(o.sk<=0){o.sk=3+Math.random()*2;const L=w.L;let tg;if(Math.random()<.65){const f=CH[(i+1+Math.floor(Math.random()*Math.max(1,CH.length-1)))%CH.length].w;tg=f.t<.5?f.a:f.b}else tg=L.cn&&L.cn.length?L.cn[Math.floor(Math.random()*L.cn.length)]:Math.floor(Math.random()*L.pp.length);w.path=tg===w.b?[]:bfs(L,w.b,tg)}
    stepW(w,dt);const b=gait(Z,w.ph,1);Z.g.position.set(w.x,.37+b,w.z);Z.g.rotation.y=w.h;o.sayOn=false;o.tip=(o.tip||0)-dt;if(o.tip<=0)o.bd.style.pointerEvents='none'}});
  const wk=CH.filter(o=>o.st==='walk'&&o.cd<=0);
  if(CH.length>2&&wk.length===CH.length&&CH.every(a=>CH.every(b=>Math.hypot(a.w.x-b.w.x,a.w.z-b.w.z)<3.6)))startChat(CH.slice(),GL,13);
@@ -385,15 +1046,18 @@ const DECKS=[];function stationDeck(C,d,edge){const r0=edge-.3,r1=edge+.42,L=r1-
  const deck=new THREE.Mesh(new THREE.BoxGeometry(L,.08,1.8),M(0xcfc4ad));deck.position.y=.27;deck.receiveShadow=true;G.add(deck);
  const lip=new THREE.Mesh(new THREE.BoxGeometry(.05,.01,1.8),M(0xf2c230));lip.position.set(L/2-.05,.315,0);G.add(lip);
  DECKS.push(G)}
-R.forEach(r=>{const A=cm[r.a],B=cm[r.b],bow=r.a==='p'&&r.b==='b'?-24:4,dx=B.x-A.x,dz=B.z-A.z,dl=Math.hypot(dx,dz),px=-dz/dl,pz=dx/dl;
+const SLPG=new THREE.BoxGeometry(.075,.03,.64),SLPM=new THREE.MeshStandardMaterial({color:0x6a4a32,roughness:.9});
+R.forEach((r,ri)=>{const A=cm[r.a],B=cm[r.b],bow=r.a==='p'&&r.b==='b'?-24:4,dx=B.x-A.x,dz=B.z-A.z,dl=Math.hypot(dx,dz),px=-dz/dl,pz=dx/dl;
  const mid=new THREE.Vector3((A.x+B.x)/2+px*bow,0,(A.z+B.z)/2+pz*bow),d1=new THREE.Vector3(mid.x-A.x,0,mid.z-A.z).normalize(),d2=new THREE.Vector3(mid.x-B.x,0,mid.z-B.z).normalize();
  const iA=islEdge(r.a,d1),iB=islEdge(r.b,d2),eA=iA+.12,eB=iB+.12;stationDeck(A,d1,iA);stationDeck(B,d2,iB);const cu=new THREE.QuadraticBezierCurve3(new THREE.Vector3(A.x+d1.x*eA,0,A.z+d1.z*eA),mid,new THREE.Vector3(B.x+d2.x*eB,0,B.z+d2.z*eB)),pts=cu.getPoints(80),len=cu.getLength();
  const off=o=>new THREE.CatmullRomCurve3(pts.map((p,i)=>{const n=pts[Math.min(i+1,80)].clone().sub(pts[Math.max(i-1,0)]),l=Math.hypot(n.x,n.z)||1;return new THREE.Vector3(p.x-n.z/l*o,0,p.z+n.x/l*o)}));
  const bl=new THREE.Mesh(new THREE.TubeGeometry(cu,80,1.0,5),M(0x9a8a78));bl.scale.y=.1;bl.position.y=.12;sc.add(bl);
  const tracks=[-.38,.38].map(t=>{[-.22,.22].forEach(o=>{const m=new THREE.Mesh(new THREE.TubeGeometry(off(t+o),80,.05,4),M(0xcfd6dd));m.position.y=.25;sc.add(m)});return off(t)});
+ // 枕木：兩條軌道各一組 InstancedMesh，每 0.17 一根，橫跨兩條鋼軌（軌距 0.44）
+ tracks.forEach(cT=>{const Lt=cT.getLength(),n=Math.floor(Lt/.17),im=new THREE.InstancedMesh(SLPG,SLPM,n),d=new THREE.Object3D();for(let k=0;k<n;k++){const u=(k+.5)/n,q=cT.getPointAt(u),tq=cT.getTangentAt(u);d.position.set(q.x,.225,q.z);d.rotation.set(0,Math.atan2(-tq.z,tq.x),0);d.updateMatrix();im.setMatrixAt(k,d.matrix);for(let j=ISTR.length-1;j>=0;j--){const T=ISTR[j];if(Math.hypot(T.position.x-q.x,T.position.z-q.z)<1.1){sc.remove(T);ISTR.splice(j,1)}}}im.receiveShadow=true;sc.add(im)});
  const hit=new THREE.Mesh(new THREE.TubeGeometry(cu,30,1.4,5),new THREE.MeshBasicMaterial({visible:false}));hit.position.y=.2;hit.userData.r=r;sc.add(hit);hits.push(hit);routes.push({mesh:hit});
  const nc=Math.max(2,Math.min(4,Math.floor((len*.35/1.4-1.1)/.74)+1)),pit=.74*1.4/len,span=(nc-1)*pit,mg=.56*1.4/len,c0=span/2+mg,c1=Math.max(c0,1-span/2-mg),Tm=Math.max(2,(c1-c0)*len/1.1),Dw=2.5,Pd=2*(Tm+Dw),ez=x=>x*x*(3-2*x);
- for(let i=0;i<2;i++){const T=mkTrain(i===1&&'pv|vb|pb'.includes(r.a+r.b)?0xf2c230:(i?0x2f6fb0:0xc23a32),nc);T.forEach(c=>{c.scale.setScalar(1.4);sc.add(c)});const cT=tracks[i],o=(i*.5+Math.random()*.2)*Pd;live.push(t=>{const tau=(t+o)%Pd,h=Tm+Dw,f=tau<Dw?0:tau<h?ez((tau-Dw)/Tm):tau<h+Dw?1:1-ez((tau-h-Dw)/Tm),uh=c0+(c1-c0)*f+span/2;T.forEach((c,j)=>{const uj=Math.max(0,Math.min(1,uh-j*pit)),q=cT.getPoint(uj),tq=cT.getTangent(uj);c.position.set(q.x,.27,q.z);c.rotation.y=Math.atan2(-tq.z,tq.x)})})}});
+ for(let i=0;i<2;i++){const T=mkTrain(i===1&&'pv|vb|pb'.includes(r.a+r.b)?0xf2c230:(i?0x2f6fb0:0xc23a32),nc,TRTH[(ri*2+i)%TRTH.length]);/* 每列車一個彩繪主題 */T.forEach(c=>{c.scale.setScalar(1.4);sc.add(c)});const cT=tracks[i],o=(i*.5+Math.random()*.2)*Pd;live.push(t=>{const tau=(t+o)%Pd,h=Tm+Dw,f=tau<Dw?0:tau<h?ez((tau-Dw)/Tm):tau<h+Dw?1:1-ez((tau-h-Dw)/Tm),uh=c0+(c1-c0)*f+span/2;{/* 去程（f 由 0→1）車頭在 0 號車；回程反過來；停站時維持上一次方向 */trDir(T,tau<Dw?(T.dir===undefined?true:T.dir):tau<h?true:tau<h+Dw?T.dir:false)}T.forEach((c,j)=>{const uj=Math.max(0,Math.min(1,uh-j*pit)),q=cT.getPoint(uj),tq=cT.getTangent(uj);c.position.set(q.x,.27,q.z);c.rotation.y=Math.atan2(-tq.z,tq.x)})})}});
 
 // camera control
 let th=.35,ph=.95,ds=92,tg=new THREE.Vector3(4,0,-12),tth=th,tph=ph,tds=ds,ttg=tg.clone();
@@ -430,10 +1094,10 @@ function loop(t){requestAnimationFrame(loop);const rt=t*.001,dtt=paused?0:rt-(lo
  pins.forEach(o=>{o.hd.position.y=.9+(o.i===sel?Math.abs(Math.sin(t*4))*.25:0);o.hd.scale.setScalar(o.i===sel?1.5:1)});
  clouds.forEach(c=>{if(c.position.y>-1)return;c.position.x+=.012;if(c.position.x>140)c.position.x=-120});sway.forEach((o,i)=>o.rotation.z=Math.sin(t*1.3+i)*.05);signs.forEach(s=>s.rotation.y=th);live.forEach(f=>f(t));movers.forEach(m=>m.tr.position.copy(m.cu.getPoint((t*.07+m.o)%1)));
  CT.forEach((c,k)=>label(c.l,isl[k],!fc||fc===c.id));
- CH.forEach(o=>{label(o.lb,o.Z.g,true);label(o.bd,o.bb,o.sayOn||o.tip>0)});MAPL.forEach(o=>label(o.l,o.o,o.ov?(!fc&&ds>30):(o.ev?(!fc||fc===o.city):(fc===o.city&&ds<30))));const nv=pins.filter(o=>o.g.visible&&fc===o.p[0]).length;pins.forEach(o=>label(o.l,o.hd,o.g.visible&&fc===o.p[0]&&ds<26&&(o.i===sel||nv<=12)));
+ CH.forEach(o=>{label(o.lb,o.Z.g,o.Z.g.visible);label(o.bd,o.bb,o.Z.g.visible&&(o.sayOn||o.tip>0))});MAPL.forEach(o=>label(o.l,o.o,o.ov?(!fc&&ds>30):(o.ev?(!fc||fc===o.city):(fc===o.city&&ds<30))));const nv=pins.filter(o=>o.g.visible&&fc===o.p[0]).length;pins.forEach(o=>label(o.l,o.hd,o.g.visible&&fc===o.p[0]&&ds<26&&(o.i===sel||nv<=12)));
  S2render(rd,sc,cam)}
 let paused=false,bird=false;
-const PAL=[[6,[0x3a4f86,0xe8a27a,0xffd9a8],0xffc9a0,0x6a7aa8,.7,0xffb98a,.8,0xd7b0a8,.25],[9,[0x6fb7e9,0xbfe3ee,0xfff3d6],0xffffff,0x9bb7c9,.85,0xfff4dc,1.1,0xcfe6ee,.1],[15,[0x6fb7e9,0xbfe3ee,0xfff3d6],0xffffff,0x9bb7c9,.85,0xfff4dc,1.1,0xcfe6ee,.1],[18.5,[0x27406e,0xf0a77a,0xffd9a0],0xffd6b0,0x4a5a8a,.75,0xffc890,.95,0xc9a0a8,.3],[22,[0x070d1f,0x2b3a6e,0x4a4a7a],0x6a7ab8,0x141c38,.6,0x8aa0ff,.5,0x1c2750,.08],[24,[0x070d1f,0x2b3a6e,0x4a4a7a],0x6a7ab8,0x141c38,.6,0x8aa0ff,.5,0x1c2750,.08]];
+/* 夜間：月光（藍白平行光）＋偏暗環境光，靠路燈與窗光照亮街道 */const PAL=[[0,[0x070c20,0x1a2850,0x343a66],0x5a6aa8,0x161c38,.58,0x8ea2dc,.46,0x161c38,.03],[5,[0x070c20,0x1a2850,0x343a66],0x5a6aa8,0x161c38,.58,0x8ea2dc,.46,0x161c38,.03],[6,[0x3a4f86,0xe8a27a,0xffd9a8],0xffc9a0,0x6a7aa8,.7,0xffb98a,.8,0xd7b0a8,.25],[9,[0x6fb7e9,0xbfe3ee,0xfff3d6],0xffffff,0x9bb7c9,.85,0xfff4dc,1.1,0xcfe6ee,.1],[15,[0x6fb7e9,0xbfe3ee,0xfff3d6],0xffffff,0x9bb7c9,.85,0xfff4dc,1.1,0xcfe6ee,.1],[18.5,[0x27406e,0xf0a77a,0xffd9a0],0xffd6b0,0x4a5a8a,.75,0xffc890,.95,0xc9a0a8,.3],[22,[0x070c20,0x1a2850,0x343a66],0x5a6aa8,0x161c38,.58,0x8ea2dc,.46,0x161c38,.03],[24,[0x070c20,0x1a2850,0x343a66],0x5a6aa8,0x161c38,.58,0x8ea2dc,.46,0x161c38,.03]];
 function applyTime(h){let i=0;while(i<PAL.length-2&&h>=PAL[i+1][0])i++;const A=PAL[i],B=PAL[i+1],k=Math.max(0,Math.min(1,(h-A[0])/(B[0]-A[0]))),C=(a,b)=>new THREE.Color(a).lerp(new THREE.Color(b),k),N=(a,b)=>a+(b-a)*k;
  const sk=[0,1,2].map(j=>'#'+C(A[1][j],B[1][j]).getHexString());const gl=C(A[1][2],B[1][2]).getHexString();
  const bg='radial-gradient(circle at 82% 10%,rgba(255,244,205,'+(h>6&&h<19?.7:.35)+') 0,rgba(255,244,205,0) 26%),linear-gradient('+sk[0]+' 0%,'+sk[1]+' 55%,'+sk[2]+' 100%)';
@@ -511,7 +1175,7 @@ let qs=null;
 function gQuiz(){if(!qs)qs={l:shuf(QZ).slice(0,3),i:0,s:0};const q=qs;if(q.i>=q.l.length){$('#gbody').innerHTML='<div class="gc big">答對 '+q.s+' / '+q.l.length+' 題'+(q.s===3?' 🎉':'')+'</div><button class="ckb" onclick="qs=null;gQuiz()">再玩一次</button>';return}
  const c=q.l[q.i];q.o=shuf(c[2]);$('#gbody').innerHTML='<div class="gc"><small>第 '+(q.i+1)+' / '+q.l.length+' 題 · 答對 +★1</small><p class="qq">'+c[0]+'</p>'+q.o.map((o,j)=>'<button class="opt" onclick="qAns(this,'+j+')">'+o+'</button>').join('')+'</div>'}
 function qAns(b,j){const q=qs,c=q.l[q.i];document.querySelectorAll('#gbody .opt').forEach((x,k)=>{x.disabled=true;if(q.o[k]===c[1])x.classList.add('ok2')});if(q.o[j]===c[1]){q.s++;track('qz');addStars(1)}else b.classList.add('bad');setTimeout(()=>{q.i++;gQuiz()},1000)}
-const POS={};(()=>{const c={};P.forEach((p,i)=>{const j=c[p[0]]=(c[p[0]]===undefined?0:c[p[0]]+1),q=LAY[p[0]].pp[j],l=Math.hypot(q[0],q[1])||1;POS[i]=[q[0]+q[0]/l*.75,q[1]+q[1]/l*.75]})})();
+const POS={};(()=>{const c={};P.forEach((p,i)=>{const j=c[p[0]]=(c[p[0]]===undefined?0:c[p[0]]+1),q=LAY[p[0]].po[j];POS[i]=[q[0],q[1]]})})();
 let pl=null;
 function plStart(id){pl={id,o:shuf(P.map((p,i)=>i).filter(i=>P[i][0]===id&&P[i][1]!=='x')).slice(0,4),res:null};gPlan()}
 function plMv(i,d){const o=pl.o,j=i+d;if(j<0||j>=o.length)return;[o[i],o[j]]=[o[j],o[i]];gPlan()}
@@ -727,10 +1391,10 @@ function enText(i){const p=P[i],c=cm[p[0]].en,e=EN[p[2]],r=rt(i),kind={s:'sight'
 function sayEn(txt,n){if(!SND.on||!SND.voc||!window.speechSynthesis)return;try{if(!VO.all.length)loadVoices();speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(txt),g=n>=0?(ROLES[n]||{}).g:'f';let v=n>=0?voiceFor(n):(VO.all.find(x=>x.name===SND.gv)||VO.f[0]||VO.all[0]);u.lang='en-US';if(v){u.voice=v;u.lang=v.lang}u.pitch=n>=0?(g==='f'?1.08:g==='m'?.94:1)+((n%3)-1)*.04:1;u.rate=.95;u.volume=Math.min(1,SND.vol*1.4+.2);u.onstart=()=>{SND.duck=1;ambApply()};u.onend=u.onerror=()=>{SND.duck=0;ambApply()};speechSynthesis.speak(u)}catch(e){}}
 function speakPoi(i){if(SND.on&&SND.voc)sayEn(enText(i),-1)}
 function speakChar(n){const r=ROLES[n];if(!r)return;const nm=r.n.replace(/[\u4e00-\u9fff]+/g,'')||'a friend';sayEn("Hi, I'm "+nm+'. '+(r.bioEn||'')+" I'm walking around "+CT[hostK].en+' right now. Come along!',n)}
-$('#tm').addEventListener('input',e=>applyTime(+e.target.value));applyTime(18.5);chips();function layoutDock(){const b=$('.top').getBoundingClientRect().bottom+8,d=$('.dock');document.documentElement.style.setProperty('--ptop',b+'px');$('#tg-dock').style.top=b+'px';d.style.top=(b+40)+'px';d.style.maxHeight=Math.max(120,innerHeight-b-60)+'px';$('#subm').style.top=(b+40)+'px'}
+$('#tm').addEventListener('input',e=>applyTime(+e.target.value));$('#tm').value=clockHour();applyTime(clockHour());chips();function layoutDock(){const b=$('.top').getBoundingClientRect().bottom+8,d=$('.dock');document.documentElement.style.setProperty('--ptop',b+'px');$('#tg-dock').style.top=b+'px';d.style.top=(b+40)+'px';d.style.maxHeight=Math.max(120,innerHeight-b-60)+'px';$('#subm').style.top=(b+40)+'px'}
 function toggleTop(){const t=$('.top');t.classList.toggle('min');$('#tg-top').textContent=t.classList.contains('min')?'▾':'☰';layoutDock()}
 function subm(k){const e=$('#subm');if(!k){e.classList.remove('open');$('#m-view').classList.remove('on');$('#m-set').classList.remove('on');return}const same=e.classList.contains('open')&&e.dataset.k===k;e.dataset.k=k;e.classList.toggle('open',!same);$('#sub-view').style.display=k==='view'?'block':'none';$('#sub-set').style.display=k==='set'?'block':'none';$('#m-view').classList.toggle('on',!same&&k==='view');$('#m-set').classList.toggle('on',!same&&k==='set')}
 function toggleDock(){subm();const d=$('.dock');d.classList.toggle('hide');$('#tg-dock').textContent=d.classList.contains('hide')?'☰':'✕'}
 layoutDock();addEventListener('resize',layoutDock);try{new ResizeObserver(layoutDock).observe($('.top'))}catch(e){}rd.shadowMap.needsUpdate=true;loop(0);
 if(typeof V3finish==='function')V3finish();
-if(typeof PFfinish==='function')PFfinish();
+if(typeof PFfinish==='function')PFfinish();if(typeof S2riverWins==='function'&&!S2RW.done)S2riverWins();if(typeof NATdecor==='function')NATdecor();if(typeof S2mergeStatic==='function')S2mergeStatic();

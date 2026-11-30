@@ -115,10 +115,11 @@
 
   // [Claude] 道路收窄：原本總寬 0.66（柏油 0.40），比公車車長 (0.42) 還寬，像公車能橫著開；
   // 道路不是主角，改為柏油 0.26、路緣 0.012、人行道 0.07，總寬約 0.40。
+  // [Claude] 車輛放大 2 倍後再加寬：柏油 0.45（雙向各一線）、人行道 0.10
   const ROAD_SPEC = {
-    asphalt: 0.26,
-    sidewalk: 0.07
-  };
+    asphalt: 0.3,
+    sidewalk: 0.06
+  }; // [Claude] 再收窄：建築要明顯大於街道
   const CURB_W = 0.012;
   const ROAD_HALF = ROAD_SPEC.asphalt * 0.5 + CURB_W + ROAD_SPEC.sidewalk; // 0.202
   const JUNC_R = ROAD_HALF; // 路口柏油圓半徑，剛好接到人行道外緣
@@ -217,6 +218,31 @@
       { name: '卡爾廣場公廁（新建）', type: 'toilet', x: 2.67, z: 3.89 }
     ]
   };
+
+  let PLAZA_S = 1;
+  // [Claude] 維也納改依真實地理位置排版：路網、河道、公園、景點標記、廣場與地標錨點都改由主程式的 LAY／RVP 即時產生（主程式調整景點位置後會再呼叫一次）
+  const S2VSYNC = function () {
+    if (typeof LAY === 'undefined' || !LAY.v || typeof GEO === 'undefined' || !GEO.v || typeof RVP === 'undefined') return;
+    const L = LAY.v;
+    MAP_DATA.nodes = L.pp.map((q) => [q[0], q[1]]);
+    MAP_DATA.edges = L.E.map((e) => [e[0], e[1]]);
+    MAP_DATA.river = RVP.v.map((p) => [p.x, p.z]);
+    MAP_DATA.parks = (PARK.v || []).map((p) => { const q = prj(p[0], p[1], 'v'); return [q[0], q[1], p[2] * 1.45]; });
+    const TY = { s: 'sight', m: 'museum', r: 'restaurant', x: 'transport', w: 'toilet' };
+    MAP_DATA.poi = P.filter((p) => p[0] === 'v').map((p, j) => { const q = L.po[j]; return { name: p[2], type: TY[p[1]], x: q[0], z: q[1] }; });
+    const sd = (x, z, a, b) => { const dx = b[0] - a[0], dz = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz || 1))); return Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t); };
+    const PZ0 = L.pz0, best = PZ0 ? [PZ0.x, PZ0.z] : null;
+    if (PZ0) PLAZA_S = PZ0.R / 1.54; // 廣場位置與大小由主程式 data.js 依淨空預先決定
+
+    MAP_DATA.plaza = best ? [best[0], best[1]] : MAP_DATA.plaza;
+    if (typeof window !== 'undefined') { window.S2VPLAZA = MAP_DATA.plaza; window.S2VPLAZA_OK = !!best; window.S2VPLAZA_R = 1.54 * PLAZA_S; }
+    Object.keys(LANDMARK_ANCHORS).forEach((k) => {
+      const q = MAP_DATA.poi.find((o) => o.name === k); if (!q) return;
+      LANDMARK_ANCHORS[k] = { x: q.x, z: q.z, ry: Math.atan2(-q.x, -q.z), r: 0.8 };
+    });
+  };
+  S2VSYNC();
+  if (typeof window !== 'undefined') window.S2VSYNC = S2VSYNC;
 
   const SURFACE_Y = 0.33;
   const MAX_RADIUS = 6.85;
@@ -327,7 +353,7 @@
 
   function isInsidePlaza(x, z, mapData) {
     if (!mapData.plaza) return false;
-    return Math.hypot(x - mapData.plaza[0], z - mapData.plaza[1]) <= 1.54;
+    return Math.hypot(x - mapData.plaza[0], z - mapData.plaza[1]) <= 1.54 * PLAZA_S;
   }
 
   function buildRibbonGeometry(THREE, pts, width, yBottom, yTop) {
@@ -786,7 +812,7 @@
     if (mapData.plaza) {
       const [plx, plz] = mapData.plaza;
       // [Claude] 廣場同理，降到 +0.008，不蓋過道路與路口
-      const plazaGeo = new THREE.CylinderGeometry(1.5, 1.52, 0.008, 36);
+      const plazaGeo = new THREE.CylinderGeometry(1.5 * PLAZA_S, 1.52 * PLAZA_S, 0.008, 36);
       plazaGeo.translate(plx, SURFACE_Y + 0.004, plz);
       const plazaMesh = new THREE.Mesh(plazaGeo, mats.plaza);
       plazaMesh.receiveShadow = true;
@@ -1551,7 +1577,7 @@
     const rowGroup = new THREE.Group();
     rowGroup.name = "ViennaTownhouseRows";
     const maxHouses = 48;
-    const offset = ROAD_HALF + 0.21; // [Claude] 道路收窄後，街屋貼近人行道外緣（留約 0.05）
+    const offset = ROAD_HALF + 0.29; // [Claude] 道路收窄後，街屋貼近人行道外緣（留約 0.05）
     let placedCount = 0;
 
     for (let e = 0; e < mapData.edges.length && placedCount < maxHouses; e++) {
@@ -1561,15 +1587,15 @@
       const segLen = Math.hypot(dx, dz);
       if (segLen < 0.9) continue;
       const tx = dx / segLen, tz = dz / segLen, nx = -tz, nz = tx;
-      const steps = Math.floor((segLen - 0.5) / 0.36);
+      const steps = Math.floor((segLen - 0.6) / 0.5);
 
       for (let s = 0; s < steps && placedCount < maxHouses; s++) {
-        const along = 0.25 + 0.18 + s * 0.36;
+        const along = 0.3 + 0.25 + s * 0.5;
         const cx = p0[0] + tx * along, cz = p0[1] + tz * along;
         for (const side of [-1, 1]) {
           if (placedCount >= maxHouses) break;
           const hx = cx + nx * side * offset, hz = cz + nz * side * offset;
-          if (!isClearForPlacement(hx, hz, 0.12, mapData, 0)) continue;
+          if (!isClearForPlacement(hx, hz, 0.2, mapData, 0)) continue; // [Claude] .26 時 minRoadDist(.532)>offset(.492)，自己那條路就把全部候選擋掉 // [Claude] 0.17 ≈ 街屋半對角線，整棟（不只中心點）都不壓到其他道路
           let hit = false;
           for (let k = 0; k < mapData.parks.length; k++) {
             const pk = mapData.parks[k];
@@ -1578,13 +1604,13 @@
           if (!hit && isInsidePlaza(hx, hz, mapData)) hit = true;
           for (let k = 0; k < existingBoxes.length; k++) {
             const o = existingBoxes[k];
-            if (Math.hypot(hx - o.x, hz - o.z) < o.r + 0.17) { hit = true; break; }
+            if (Math.hypot(hx - o.x, hz - o.z) < o.r + 0.26) { hit = true; break; }
           }
           if (hit) continue;
 
-          const w = 0.30 + ((placedCount * 3) % 3) * 0.02;
-          const h = 0.26 + ((placedCount * 5) % 4) * 0.05;
-          const d = 0.26 + (placedCount % 2) * 0.03;
+          const w = 0.44 + ((placedCount * 3) % 3) * 0.03;
+          const h = 0.42 + ((placedCount * 5) % 4) * 0.09;
+          const d = 0.38 + (placedCount % 2) * 0.04;
           const house = new THREE.Group();
           const body = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), _pickWallMat(mats, placedCount));
           body.position.y = h * 0.5;
@@ -1605,7 +1631,7 @@
           house.position.set(hx, SURFACE_Y, hz);
           house.rotation.y = Math.atan2(-side * nx, -side * nz); // 本地 +z（正面）朝向道路
           rowGroup.add(house);
-          existingBoxes.push({ x: hx, z: hz, r: 0.17 });
+          existingBoxes.push({ x: hx, z: hz, r: 0.26 });
           placedCount++;
         }
       }
@@ -1663,6 +1689,7 @@
           const wheel = lmGroup.getObjectByName("RiesenradWheel");
           if (wheel) animHooks.push((t, dt) => {
             const d = dt || 0.016, b = wheel.userData.boost || 0; // [Claude] 點擊後加速 5 秒
+            if (wheel.userData.stop && !(b > 0)) return; // [Claude] 營業時間外停止運轉（nature.js 設定）
             wheel.rotation.z -= d * 0.25 * (b > 0 ? 6 : 1);
             if (b > 0) wheel.userData.boost = Math.max(0, b - d);
           });
@@ -1804,6 +1831,7 @@
     const [plx, plz] = mapData.plaza;
     const plazaGroup = new THREE.Group();
     plazaGroup.position.set(plx, SURFACE_Y + 0.008, plz); // [Claude] v5 廣場鋪面頂在 +0.008
+    plazaGroup.scale.set(PLAZA_S, 1, PLAZA_S);
     group.add(plazaGroup);
 
     let mozartSpotTimer = 0;
@@ -2478,7 +2506,8 @@
 
       // [Claude] 原本退回 roadSnow/snowCover → 白色樹；改深木色樹幹＋綠色樹冠（三種綠交替）
       const trunkMat = mats.darkWood;
-      const foliageMat = [mats.park, mats.parkWarm, mats.parkAlt][(Math.round(scale * 10) + _treeN++) % 3];
+      const SP = typeof SEAS !== 'undefined' ? SEAS.trees : null; // [Claude] 樹冠依季節換色
+      const foliageMat = SP ? _col(SP[(Math.round(scale * 10) + _treeN++) % SP.length]) : [mats.park, mats.parkWarm, mats.parkAlt][(Math.round(scale * 10) + _treeN++) % 3];
 
       const trunk = new THREE.Mesh(
         new THREE.CylinderGeometry(0.022 * scale, 0.032 * scale, 0.14 * scale, Math.max(6, Math.floor(s / 2))),
@@ -2840,7 +2869,7 @@
         if (Math.hypot(x, z) > MAX_RADIUS - 0.3) return true;
         if (roadD(x, z) < ROAD_HALF + pad) return true;
         for (const k in LANDMARK_ANCHORS) { const A = LANDMARK_ANCHORS[k]; if (Math.hypot(x - A.x, z - A.z) < A.r + 0.2 + pad) return true; }
-        if (Math.hypot(x - MAP_DATA.plaza[0], z - MAP_DATA.plaza[1]) < 1.56 + pad) return true;
+        if (Math.hypot(x - MAP_DATA.plaza[0], z - MAP_DATA.plaza[1]) < 1.56 * PLAZA_S + pad) return true;
         for (let k = 0; k < MAP_DATA.poi.length; k++) if (Math.hypot(x - MAP_DATA.poi[k].x, z - MAP_DATA.poi[k].z) < 0.3 + pad) return true;
         return false;
       };
@@ -2986,7 +3015,7 @@
         const pk = MAP_DATA.parks[k];
         if (Math.hypot(x - pk[0], z - pk[1]) < pk[2] + rad) return false;
       }
-      if (Math.hypot(x - MAP_DATA.plaza[0], z - MAP_DATA.plaza[1]) < 1.56 + rad) return false;
+      if (Math.hypot(x - MAP_DATA.plaza[0], z - MAP_DATA.plaza[1]) < 1.56 * PLAZA_S + rad) return false;
       if (inBridgeZone(x, z, rad + 0.04)) return false;
       for (let k = 0; k < MAP_DATA.poi.length; k++) {
         if (Math.hypot(x - MAP_DATA.poi[k].x, z - MAP_DATA.poi[k].z) < 0.26 + rad) return false;
@@ -3103,6 +3132,18 @@
       makeTrafficLight: factories.makeTrafficLight,
       makeCrosswalk: factories.makeCrosswalk,
       interactives,
+      // [Claude] 維也納街屋造型（立面貼圖＋馬薩式屋頂），供其他城市使用；本地 +z 為正面，底部 y=0
+      makeTownhouse: (i, w, h, d) => {
+        const house = new THREE.Group();
+        const body = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), _pickWallMat(mats, i));
+        body.position.y = h * 0.5; body.castShadow = true; body.receiveShadow = true; house.add(body);
+        const roof = new THREE.Mesh(new THREE.ConeGeometry(Math.max(w, d) * 0.74, 0.12 + w * 0.15, 4), _pickRoofMat(mats, i * 2 + 1));
+        roof.rotation.y = Math.PI / 4; roof.scale.set(w / Math.max(w, d), 1, d / Math.max(w, d));
+        roof.position.y = h + (0.06 + w * 0.075); roof.castShadow = true; house.add(roof);
+        disposables.push(body.geometry, roof.geometry);
+        return house;
+      },
+      mats, // [Claude] 共用材質（日夜會改顏色），供主程式合併網格時保留
       roadSpec: ROAD_SPEC,
       bridgeSpot, // [Claude] 帝國大橋位置；模型由主程式（scene2.js 的 S2bridgeModel）放置
       landmarkAnchors: LANDMARK_ANCHORS,
