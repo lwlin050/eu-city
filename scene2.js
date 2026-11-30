@@ -230,7 +230,7 @@ function S2vig(g,id,vg,rn){const V=new THREE.Group();(S2G.vgw||(S2G.vgw={}))[id]
 function s2umb(Z,col){const U=new THREE.Group();U.position.set(.06,0,0);Z.g.add(U);cy(U,.006,.006,.42,4,0x333333,0,.42,0);const c=cn(U,.22,.08,10,col,0,.66,0);c.castShadow=false;return U}
 function S2walk(g,id,k){const n=id==='k'?4:2,cols=[0x23324a,0x1d1d1d,0x8a2f2a,0x4a3a2a];
  for(let i=0;i<n;i++){const j=i+k*3+5,Z=mkPerson(S2SK[j%4],[0xc9b38a,0x3b4a6a,0x6a3a3a,0x8a7a5a,0x2f3a4f][j%5],S2PN[j%4],S2HR[(j*3)%4],j%4,0x1d1d1d,j%2?'skirt':undefined,id==='v'&&i===0?'dome':null);
-  if(id==='k'||(id==='p'&&i===1))s2umb(Z,cols[i%4]);const w=Object.assign(mkW(id,.16+Math.random()*.08,(i%2?1:-1)*.05),{pm:18});Z.g.scale.setScalar(PSC);g.add(Z.g);live.push(t=>{const q=i%2===1&&typeof NAT!=='undefined'&&NAT.late();Z.g.visible=!q;if(q)return;/* 深夜行人減半 */stepW(w,DT);const b=gait(Z,w.ph,1);Z.g.position.set(w.x,.353+b*PSC,w.z);Z.g.rotation.y=w.h})}
+  if(id==='k'||(id==='p'&&i===1))s2umb(Z,cols[i%4]);const w=Object.assign(mkW(id,.16+Math.random()*.08,(i%2?1:-1)*.05),{pm:18});Z.g.scale.setScalar(PSC);g.add(Z.g);live.push(t=>{const q=i%2===1&&typeof NAT!=='undefined'&&NAT.late();Z.g.visible=!q;if(q)return;/* 深夜行人減半 */stepW(w,DT);const b=gait(Z,w.ph,1);Z.g.position.set(w.x,.353+b*PSC+(typeof S2lift==='function'?S2lift(id,w.x,w.z):0),w.z);Z.g.rotation.y=w.h})}
  if(id==='v'&&!(typeof V3ON!=='undefined'&&V3ON)){const H=new THREE.Group(),br=0x6a4028;const bd=new THREE.Mesh(new THREE.CylinderGeometry(.06,.065,.26,8),M(br));bd.rotation.z=Math.PI/2;bd.position.y=.24;H.add(bd);const nk=new THREE.Mesh(new THREE.CylinderGeometry(.03,.045,.16,6),M(br));nk.position.set(.14,.31,0);nk.rotation.z=-.6;H.add(nk);
   const hd=new THREE.Mesh(new THREE.BoxGeometry(.11,.05,.05),M(br));hd.position.set(.21,.37,0);hd.rotation.z=-.4;H.add(hd);const lg=[];[[.1,.04],[.1,-.04],[-.1,.04],[-.1,-.04]].forEach(p=>{const L=new THREE.Group();L.position.set(p[0],.2,p[1]);const m=new THREE.Mesh(new THREE.CylinderGeometry(.015,.012,.2,5),M(0x3a2414));m.position.y=-.1;L.add(m);H.add(L);lg.push(L)});
   const C=new THREE.Group();bx(C,.3,.12,.2,0x1d1d1d,0,.2,0);bx(C,.14,.1,.2,0x1d1d1d,-.08,.31,0).material=GLS;[[.1,.07],[-.1,.1]].forEach(q=>[-1,1].forEach(s=>{const w=new THREE.Mesh(new THREE.TorusGeometry(q[1],.008,4,12),M(0x6a1a1a));w.position.set(q[0],q[1],s*.11);C.add(w)}));beam(C,[.15,.2,.06],[.42,.22,.06],.006,0x3a2414);beam(C,[.15,.2,-.06],[.42,.22,-.06],.006,0x3a2414);
@@ -244,14 +244,16 @@ const S2WCFS=`uniform sampler2D tC,tD;uniform vec2 res;uniform float cn,cf,uOn;u
 float h21(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float nz(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
 float fb(vec2 p){float v=0.,a=.5;for(int i=0;i<4;i++){v+=a*nz(p);p*=2.03;a*=.5;}return v;}
+// 清晰區（維也納平台、各城路面）不做模糊與墨線，但套用與水彩區相同的色調（去飽和、暖色、紙色、紙紋），亮度與色彩才一致
+vec3 GR(vec3 col,vec2 sp){float lu=dot(col,vec3(.299,.587,.114));col=mix(vec3(lu),col,.9);col*=vec3(1.06,1.01,.9);col*=.9+.2*fb(sp*.004+vec2(3.,9.));float gr=fb(sp*.35);col*=.94+.1*gr-.05*(1.-lu)*gr;return mix(vec3(.975,.95,.885),col,.9);}
 float LZ(vec2 u){float z=texture2D(tD,u).x*2.-1.;return 2.*cn*cf/(cf+cn-z*(cf-cn));}
 void main(){vec2 px=1./res,sp=vUv*res;
  {float z0=texture2D(tD,vUv).x;if(z0<.99999&&(uOn>.5||uRd>.5)){vec4 v=uPI*vec4(vUv*2.-1.,z0*2.-1.,1.);v/=v.w;vec3 w=(uCW*v).xyz;
-  if(uOn>.5&&abs(w.x-uC.x)<7.2&&abs(w.z-uC.y)<7.2&&w.y>-1.2){gl_FragColor=vec4(texture2D(tC,vUv).rgb,1.);return;}
+  if(uOn>.5&&length(w.xz-uC)<6.8&&w.y>-1.2){gl_FragColor=vec4(GR(texture2D(tC,vUv).rgb,sp),1.);return;}/* 只限平台本體（圓形，半徑 6.8）：原本 ±7.2 的方框把島外草地與經過的列車也排除在水彩之外，看起來特別亮、列車進出方框時變色 */
 }}
  // 道路、人行道、路緣、斑馬線的材質把 alpha 寫成 254/255 當記號：這些像素不套水彩濾鏡，與維也納一樣清晰（建築仍保留水彩風）。
  // 用記號而不是深度推算高度：遠景時深度精度不足，高度判斷會失準，路面又被濾鏡糊掉。
- {vec4 c0=texture2D(tC,vUv);if(uRd>.5&&c0.a>.993&&c0.a<.9985){gl_FragColor=vec4(c0.rgb,1.);return;}}
+ {vec4 c0=texture2D(tC,vUv);if(uRd>.5&&c0.a>.993&&c0.a<.9985){gl_FragColor=vec4(GR(c0.rgb,sp),1.);return;}}
  vec2 wob=(vec2(fb(sp*.012),fb(sp*.012+17.3))-.5)*px*5.;vec2 uv=vUv+wob;
  vec3 acc=vec3(0.);float aw=0.;float jit=fb(sp*.05);
  for(int i=0;i<7;i++){float a=float(i)*.8976+jit*3.;float r=(i==0?0.:1.5+2.5*fb(sp*.03+float(i)*3.1));vec4 s=texture2D(tC,uv+vec2(cos(a),sin(a))*px*r);acc+=s.rgb*s.a;aw+=s.a;}
@@ -556,6 +558,8 @@ function S2vehTaxi(id){const L=S2LIV[id]||{},body=L.taxiBody||0x2a2d33,G=new THR
 // ---------- 橋面高度：車輛與行人過橋時沿橋面上下（小拱橋與承載道路的查理大橋） ----------
 const S2LIFT={};
 function S2liftAdd(id,o){(S2LIFT[id]||(S2LIFT[id]=[])).push(o)}
+// 行人過橋：在橋的範圍內，把人行道偏移（約 0.18）平滑收進橋面寬度 wk 以內，避免走在橋外的河面上
+function S2walkClamp(id,x,z){const A=S2LIFT[id];if(!A)return[x,z];for(const b of A){if(!b.wk)continue;const dx=x-b.x,dz=z-b.z,t=dx*b.ux+dz*b.uz,l=dx*b.uz-dz*b.ux,al=Math.abs(l),E=.15;if(Math.abs(t)>b.half+E||al>b.w+E||al<=b.wk)continue;const k=Math.max(0,Math.min(1,(b.half+E-Math.abs(t))/.35)),sh=(Math.sign(l)*b.wk-l)*k;x+=b.uz*sh;z-=b.ux*sh}return[x,z]}
 function S2lift(id,x,z){const A=S2LIFT[id];if(!A)return 0;let h=0;for(const b of A){const dx=x-b.x,dz=z-b.z,t=dx*b.ux+dz*b.uz,l=Math.abs(dx*b.uz-dz*b.ux);if(l>b.w||Math.abs(t)>b.half)continue;h=Math.max(h,b.f(t))}return h}
 
 // ---------- 路燈：沿街兩側交錯，立在人行道外側；燈頭夜間發光，地面有暖色光暈 ----------
