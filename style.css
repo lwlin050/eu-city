@@ -435,7 +435,8 @@ html[data-theme=ghibli] .tsr input{border:2px solid var(--brn);background-color:
 /* 設定分組標題 */
 .sh{margin:10px 6px 4px;font-size:11.5px;font-weight:700;letter-spacing:.06em;color:var(--mut)}
 .sh:first-child{margin-top:2px}
-#subm{max-height:calc(100vh - 140px);overflow:auto;overscroll-behavior:contain}
+#subm{max-height:var(--subh,calc(100vh - 152px));overflow:auto;overscroll-behavior:contain}/* --subh 由 layoutDock 依選單實際上緣計算，最後一項一定捲得到 */
+@media (min-width:820px){#subm{max-height:calc(var(--subh,calc(100vh - 152px)) + 34px)}}/* 寬螢幕選單上移 34px */
 /* 一次性操作提示 */
 .hint.toast{left:50%;transform:translateX(-50%);bottom:calc(64px + env(safe-area-inset-bottom,0px));padding:8px 16px;border-radius:999px;background:rgba(29,36,51,.82);color:#fff;text-shadow:none;opacity:1;transition:opacity .6s;display:block!important;z-index:6;font-size:13px}
 .hint.gone{opacity:0!important;pointer-events:none}
