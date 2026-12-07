@@ -42,11 +42,11 @@ small{color:var(--mut)}
 <div class="card">
   <div class="btns">
     <button id="b-create" class="pri" type="button">① 建立測試 passkey</button>
-    <button id="b-get" class="pri" type="button">② 測試 PRF（會驗證兩次）</button>
+    <button id="b-get" class="pri" type="button">② 測試 PRF（請按兩次）</button>
     <button id="b-copy" type="button">複製結果</button>
     <button id="b-reset" type="button">清除測試資料</button>
   </div>
-  <p><small>第一次在這台裝置測試：先按 ①，再按 ②。之後重新整理頁面再按 ②，可以確認重開後的值是否一樣。若想測「用手機掃 QR 登入電腦」，在電腦上按 ② 時選擇用手機或其他裝置。</small></p>
+  <p><small>第一次在這台裝置測試：先按 ①，再按 ② 兩次（每按一次驗證一次，第二次會和第一次比對）。如果這台裝置已經同步到其他裝置建立的 hw1-test，可以不按 ①，直接按 ②。之後重新整理頁面再按 ②，可以確認重開後的值是否一樣。若想測「用手機掃 QR 登入電腦」，在電腦上按 ② 時選擇用手機或其他裝置。</small></p>
   <p id="copy-msg"><small></small></p>
 </div>
 

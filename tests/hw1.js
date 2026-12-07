@@ -126,8 +126,13 @@
     const st = load();
     if (st.cred) {
       setEnv('已建立的測試 passkey', st.cred.slice(0, 16) + '…（' + (st.created || '') + '）');
-      set('create', true, '先前已建立');
-      if (st.enabled !== undefined) set('enabled', st.enabled, st.enabled ? '先前建立時已確認' : '先前建立時未啟用');
+      if (st.created === '其他裝置建立（同步）') {
+        set('create', 'na', '沒有在這台裝置建立，使用清單中既有的 passkey');
+        set('enabled', 'na', '不適用（不是在這台裝置建立）');
+      } else {
+        set('create', true, '先前已建立');
+        if (st.enabled !== undefined) set('enabled', st.enabled, st.enabled ? '先前建立時已確認' : '先前建立時未啟用');
+      }
       if (st.fl) setEnv('passkey 類型', flagText(st.fl));
     }
     if (st.fp) setEnv('上次 PRF 指紋', st.fp + '（' + (st.fpAt || '') + '）');
@@ -171,7 +176,8 @@
       ['output', 'stable', 'distinct', 'reload', 'usable'].forEach(k => set(k, null, ''));
       log('建立完成。PRF ' + (enabled ? '已啟用' : '未啟用') + '。接著按 ②。');
     } catch (e) {
-      set('create', false, e.name + '：' + e.message);
+      if (e.name === 'NotAllowedError') set('create', null, '已取消或逾時');
+      else set('create', false, e.name + '：' + e.message);
       log('建立失敗：' + e.name + '：' + e.message + (e.name === 'NotAllowedError' ? '（可能是按了取消或逾時）' : ''));
     } finally { $('b-create').disabled = false; render(); }
   }
@@ -193,44 +199,49 @@
     return { r, att: a.authenticatorAttachment, fl: flags(a.response.authenticatorData), id: b64u(a.rawId) };
   }
 
+  // 每按一次 ② 只呼叫一次 credentials.get：Safari 規定每次呼叫都要有新的使用者點擊（否則 NotAllowedError：The document is not focused）
+  let lastOut = null, lastId = null, nGet = 0;
   async function doGet() {
     const st = load();
     if (!st.cred) log('這台裝置沒有建立過測試 passkey：請從系統清單選擇「hw1-test」（例如從其他裝置同步過來的那一把）；清單是空的就先按 ①。');
     $('b-get').disabled = true;
     try {
       const s = await salts();
-      const g1 = await getOnce(st, s, 1);
+      const g = await getOnce(st, s, ++nGet);
       if (!st.cred) {
-        st.cred = g1.id; st.created = '其他裝置建立（同步）'; save(st);
+        st.cred = g.id; st.created = '其他裝置建立（同步）'; save(st);
         setEnv('已建立的測試 passkey', st.cred.slice(0, 16) + '…（從清單選取，非本機建立）');
         set('create', 'na', '沒有在這台裝置建立，使用清單中既有的 passkey');
         set('enabled', 'na', '不適用（不是在這台裝置建立）');
       }
-      if (!g1.r || !g1.r.first) {
-        set('output', false, '驗證成功但沒有 PRF 輸出' + (g1.att === 'cross-platform' ? '（跨裝置／外部金鑰流程）' : ''));
+      if (!g.r || !g.r.first) {
+        set('output', false, '驗證成功但沒有 PRF 輸出' + (g.att === 'cross-platform' ? '（跨裝置／外部金鑰流程）' : ''));
         ['stable', 'distinct', 'usable'].forEach(k => set(k, false, '沒有 PRF 輸出'));
         set('reload', 'na', '');
         log('沒有 PRF 輸出：這台裝置或這個流程不支援 PRF。');
         return;
       }
-      const o1 = g1.r.first, o1b = g1.r.second;
+      const o1 = g.r.first, o1b = g.r.second;
       const len = new Uint8Array(o1).byteLength;
-      set('output', len === 32, len + ' 位元組；驗證方式：' + (g1.att || '未回報'));
-      setEnv('passkey 類型', flagText(g1.fl));
-
-      const g2 = await getOnce(st, s, 2);
-      const o2 = g2.r && g2.r.first;
-      const stable = !!o2 && same(o1, o2);
-      set('stable', stable, stable ? '兩次完全相同' : (o2 ? '兩次不同！' : '第二次沒有輸出'));
-
+      set('output', len === 32, len + ' 位元組；驗證方式：' + (g.att || '未回報'));
+      setEnv('passkey 類型', flagText(g.fl));
       if (o1b) set('distinct', !same(o1, o1b), same(o1, o1b) ? 'salt 1 與 salt 2 輸出相同，PRF 可能無效' : '');
       else set('distinct', false, '沒有回傳第二個 salt 的輸出');
 
+      // 穩定性：和這次開啟頁面後、同一把 passkey 的上一次結果比對
+      if (lastOut && lastId === g.id) {
+        const ok = same(lastOut, o1);
+        set('stable', ok, ok ? '第 ' + (nGet - 1) + ' 次與第 ' + nGet + ' 次完全相同' : '兩次不同！');
+      } else set('stable', null, '請再按一次 ② 比對');
+      lastOut = o1; lastId = g.id;
+
       const f = await fp(o1);
       setEnv('本次 PRF 指紋', f + '（SHA-256 前 16 碼，用來跨裝置比對；不是秘密值本身）');
-      if (st.fp) set('reload', st.fp === f, st.fp === f ? '與 ' + st.fpAt + ' 的結果相同' : '與 ' + st.fpAt + ' 的結果不同（' + st.fp + '）');
-      else set('reload', 'na', '第一次測試；重新整理頁面後再按 ② 即可比對');
-      st.fp = f; st.fpAt = new Date().toLocaleString('zh-TW', { hour12: false }); st.fl = g1.fl; save(st);
+      if (nGet === 1) {   // 重新整理前後的比對只在每次開頁後的第一次做
+        if (st.fp && st.fpCred === g.id) set('reload', st.fp === f, st.fp === f ? '與 ' + st.fpAt + ' 的結果相同' : '與 ' + st.fpAt + ' 的結果不同（' + st.fp + '）');
+        else set('reload', 'na', '第一次測試；重新整理頁面後再按 ② 即可比對');
+      }
+      st.fp = f; st.fpCred = g.id; st.fpAt = new Date().toLocaleString('zh-TW', { hour12: false }); st.fl = g.fl; save(st);
 
       // 附加：PRF 輸出 → HKDF → AES-256-GCM，加解密 "hello"
       try {
@@ -241,10 +252,12 @@
         const pt = new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, k, ct));
         set('usable', pt === 'hello', pt === 'hello' ? 'HKDF-SHA256 → AES-256-GCM 往返成功' : '解密結果不符');
       } catch (e) { set('usable', false, e.name + '：' + e.message); }
-      log('完成。PRF 指紋 ' + f + '。');
+      log('第 ' + nGet + ' 次完成。PRF 指紋 ' + f + '。' + (ST.stable === null ? '請再按一次 ② 確認兩次相同。' : ''));
     } catch (e) {
-      set('output', false, e.name + '：' + e.message);
-      log('驗證失敗：' + e.name + '：' + e.message + (e.name === 'NotAllowedError' ? '（可能是按了取消、逾時，或這台裝置上找不到這把 passkey）' : ''));
+      // 取消、逾時、視窗不在前景（NotAllowedError）不代表不支援 PRF：不覆蓋先前的結果，只記錄
+      nGet = Math.max(0, nGet - 1);
+      if (e.name === 'NotAllowedError') log('這次驗證沒有完成：' + e.message + '（按了取消、逾時，或視窗不在前景；可再按一次 ②）');
+      else { set('output', false, e.name + '：' + e.message); log('驗證失敗：' + e.name + '：' + e.message); }
     } finally { $('b-get').disabled = false; render(); }
   }
 
