@@ -68,14 +68,14 @@
     if (req.some(k => ST[k] === false)) {
       v.className = 'card verdict bad';
       v.textContent = '❌ 這台裝置的 passkey PRF 不可用 → 改用 Argon2id 密碼備案（D11）';
-    } else if (req.every(k => ST[k] === true)) {
+    } else if (req.every(k => ST[k] === true || ST[k] === 'na')) {
       v.className = 'card verdict ok';
       v.textContent = '✅ 這台裝置可以使用 passkey PRF';
     } else {
       v.className = 'card verdict';
       v.textContent = '⏳ 測試尚未完成';
     }
-    $('b-get').disabled = !load().cred;
+    $('b-get').disabled = ST.webauthn === false;
   }
 
   const ENV = {};
@@ -182,7 +182,7 @@
     const a = await navigator.credentials.get({
       publicKey: {
         challenge: rnd(32),
-        allowCredentials: [{ type: 'public-key', id: unb64u(st.cred) }],
+        allowCredentials: st.cred ? [{ type: 'public-key', id: unb64u(st.cred) }] : [],
         userVerification: 'required',
         timeout: 120000,
         extensions: { prf: { eval: { first: s.first, second: s.second } } },
@@ -190,16 +190,22 @@
     });
     const ext = a.getClientExtensionResults ? a.getClientExtensionResults() : {};
     const r = ext.prf && ext.prf.results;
-    return { r, att: a.authenticatorAttachment, fl: flags(a.response.authenticatorData) };
+    return { r, att: a.authenticatorAttachment, fl: flags(a.response.authenticatorData), id: b64u(a.rawId) };
   }
 
   async function doGet() {
     const st = load();
-    if (!st.cred) { log('請先按 ① 建立測試 passkey'); return; }
+    if (!st.cred) log('這台裝置沒有建立過測試 passkey：請從系統清單選擇「hw1-test」（例如從其他裝置同步過來的那一把）；清單是空的就先按 ①。');
     $('b-get').disabled = true;
     try {
       const s = await salts();
       const g1 = await getOnce(st, s, 1);
+      if (!st.cred) {
+        st.cred = g1.id; st.created = '其他裝置建立（同步）'; save(st);
+        setEnv('已建立的測試 passkey', st.cred.slice(0, 16) + '…（從清單選取，非本機建立）');
+        set('create', 'na', '沒有在這台裝置建立，使用清單中既有的 passkey');
+        set('enabled', 'na', '不適用（不是在這台裝置建立）');
+      }
       if (!g1.r || !g1.r.first) {
         set('output', false, '驗證成功但沒有 PRF 輸出' + (g1.att === 'cross-platform' ? '（跨裝置／外部金鑰流程）' : ''));
         ['stable', 'distinct', 'usable'].forEach(k => set(k, false, '沒有 PRF 輸出'));
