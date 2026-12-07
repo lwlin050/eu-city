@@ -290,6 +290,9 @@
     delete ENV['已建立的測試 passkey']; delete ENV['passkey 類型']; delete ENV['上次 PRF 指紋']; delete ENV['本次 PRF 指紋']; renderEnv();
   }
 
+  const JSVER = 'v4（2026-12-07）';
+  $('jsver').textContent = JSVER;
+  setEnv('測試程式版本', JSVER);
   $('b-create').addEventListener('click', doCreate);
   $('b-get').addEventListener('click', doGet);
   $('b-copy').addEventListener('click', doCopy);
