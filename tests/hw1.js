@@ -24,6 +24,8 @@
   const save = o => { try { localStorage.setItem(LS_KEY, JSON.stringify(o)); } catch (e) {} };
   const now = () => new Date().toLocaleTimeString('zh-TW', { hour12: false });
 
+  const fpList = st => Object.entries(st.fps || {}).map(([id, v]) => id.slice(0, 8) + '… → ' + v.fp).join('；');
+
   function log(msg) {
     const el = $('log');
     el.textContent += '[' + now() + '] ' + msg + '\n';
@@ -136,6 +138,7 @@
       if (st.fl) setEnv('passkey 類型', flagText(st.fl));
     }
     if (st.fp) setEnv('上次 PRF 指紋', st.fp + '（' + (st.fpAt || '') + '）');
+    if (st.fps && Object.keys(st.fps).length > 1) setEnv('各 passkey 的 PRF 指紋', fpList(st));
   }
 
   // ---------- ① 建立 passkey ----------
@@ -188,7 +191,7 @@
     const a = await navigator.credentials.get({
       publicKey: {
         challenge: rnd(32),
-        allowCredentials: st.cred ? [{ type: 'public-key', id: unb64u(st.cred) }] : [],
+        allowCredentials: [],   // v5：不限定 passkey，讓使用者從清單任選（iCloud、Google 等），結果依 credential id 分開記錄
         userVerification: 'required',
         timeout: 120000,
         extensions: { prf: { eval: { first: s.first, second: s.second } } },
@@ -203,7 +206,7 @@
   let lastOut = null, lastId = null, nGet = 0;
   async function doGet() {
     const st = load();
-    if (!st.cred) log('這台裝置沒有建立過測試 passkey：請從系統清單選擇「hw1-test」（例如從其他裝置同步過來的那一把）；清單是空的就先按 ①。');
+    log('請從系統清單選擇要測試的「hw1-test」passkey（iCloud、Google 密碼管理工具等皆可）；清單是空的就先按 ①。');
     $('b-get').disabled = true;
     try {
       const s = await salts();
@@ -238,10 +241,14 @@
       const f = await fp(o1);
       setEnv('本次 PRF 指紋', f + '（SHA-256 前 16 碼，用來跨裝置比對；不是秘密值本身）');
       if (nGet === 1) {   // 重新整理前後的比對只在每次開頁後的第一次做
-        if (st.fp && st.fpCred === g.id) set('reload', st.fp === f, st.fp === f ? '與 ' + st.fpAt + ' 的結果相同' : '與 ' + st.fpAt + ' 的結果不同（' + st.fp + '）');
+        const pv = (st.fps || {})[g.id] || (st.fpCred === g.id ? { fp: st.fp, at: st.fpAt } : null);
+        if (pv) set('reload', pv.fp === f, pv.fp === f ? '與 ' + pv.at + ' 的結果相同' : '與 ' + pv.at + ' 的結果不同（' + pv.fp + '）');
         else set('reload', 'na', '第一次測試；重新整理頁面後再按 ② 即可比對');
       }
-      st.fp = f; st.fpCred = g.id; st.fpAt = new Date().toLocaleString('zh-TW', { hour12: false }); st.fl = g.fl; save(st);
+      st.fp = f; st.fpCred = g.id; st.fpAt = new Date().toLocaleString('zh-TW', { hour12: false }); st.fl = g.fl;
+      st.fps = st.fps || {}; st.fps[g.id] = { fp: f, at: st.fpAt }; save(st);
+      setEnv('本次使用的 passkey', g.id.slice(0, 16) + '…' + (g.id === st.cred ? '' : '（不是上面記錄的那把）'));
+      setEnv('各 passkey 的 PRF 指紋', fpList(st));
 
       // 附加：PRF 輸出 → HKDF → AES-256-GCM，加解密 "hello"
       try {
@@ -281,16 +288,16 @@
   }
   async function doReset() {
     const st = load();
-    if (st.cred && typeof PublicKeyCredential !== 'undefined' && typeof PublicKeyCredential.signalUnknownCredential === 'function') {
+    if (st.cred && st.created !== '其他裝置建立（同步）' && typeof PublicKeyCredential !== 'undefined' && typeof PublicKeyCredential.signalUnknownCredential === 'function') {
       try { await PublicKeyCredential.signalUnknownCredential({ rpId: location.hostname, credentialId: st.cred }); log('已通知密碼管理工具移除這把測試 passkey（是否真的移除依各平台而定）'); } catch (e) {}
     }
     try { localStorage.removeItem(LS_KEY); } catch (e) {}
     log('已清除這頁的測試紀錄。passkey 本身請到系統的密碼管理工具確認是否已刪除。');
     CHECKS.forEach(([k]) => { if (!['secure', 'webauthn', 'platform', 'cap'].includes(k)) set(k, null, ''); });
-    delete ENV['已建立的測試 passkey']; delete ENV['passkey 類型']; delete ENV['上次 PRF 指紋']; delete ENV['本次 PRF 指紋']; renderEnv();
+    delete ENV['已建立的測試 passkey']; delete ENV['passkey 類型']; delete ENV['上次 PRF 指紋']; delete ENV['本次 PRF 指紋']; delete ENV['本次使用的 passkey']; delete ENV['各 passkey 的 PRF 指紋']; renderEnv();
   }
 
-  const JSVER = 'v4（2026-12-07）';
+  const JSVER = 'v5（2026-12-07）';
   $('jsver').textContent = JSVER;
   setEnv('測試程式版本', JSVER);
   $('b-create').addEventListener('click', doCreate);
