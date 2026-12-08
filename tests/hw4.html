@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src https://script.google.com https://script.googleusercontent.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>HW4：雲端硬碟密文測試</title>
+<style>
+:root{color-scheme:light dark;--bg:#f6f3ea;--card:#fffdf7;--ink:#26231d;--mut:#6b6458;--line:#d8d0bf;--ok:#2e7d32;--bad:#c62828;--acc:#5b7f3a}
+@media (prefers-color-scheme:dark){:root{--bg:#1c1b18;--card:#262420;--ink:#ece6d8;--mut:#a49c8c;--line:#3d3a33;--ok:#7bc47f;--bad:#ef7a7a;--acc:#9ccc65}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Noto Sans TC","PingFang TC",sans-serif}
+main{max-width:760px;margin:0 auto;padding:20px 16px 48px}
+h1{font-size:22px;margin:0 0 4px}
+p.lead{margin:0 0 16px;color:var(--mut)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin:12px 0}
+.verdict{font-size:20px;font-weight:600;padding:16px}
+.verdict.ok{border-color:var(--ok);color:var(--ok)}.verdict.bad{border-color:var(--bad);color:var(--bad)}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+button{font:inherit;min-height:44px;padding:8px 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+button:disabled{opacity:.45;cursor:default}
+table{width:100%;border-collapse:collapse;font-size:15px}
+td{padding:7px 4px;border-top:1px solid var(--line);vertical-align:top}
+td.s{width:2.2em;text-align:center;font-size:18px}
+td.d{color:var(--mut);font-size:13px}
+dl{display:grid;grid-template-columns:max-content 1fr;gap:4px 12px;margin:0;font-size:14px}
+dt{color:var(--mut)}dd{margin:0;overflow-wrap:anywhere}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px}
+#log{white-space:pre-wrap;font-size:13px;color:var(--mut);max-height:220px;overflow:auto}
+small{color:var(--mut)}
+.card.ok{border-color:var(--ok)}.card.bad{border-color:var(--bad);color:var(--bad)}
+#rk-show{font:600 20px/1.6 ui-monospace,Menlo,monospace;letter-spacing:.05em;overflow-wrap:anywhere}
+input{font:inherit;min-height:44px;padding:6px 10px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);width:100%;max-width:420px}
+ol{margin:6px 0 0;padding-left:1.4em;font-size:14px}
+</style>
+</head>
+<body>
+<main>
+<h1>HW4：密文經 GAS 存進雲端硬碟再取回</h1>
+<p class="lead">頁面版本 v1（2026-12-08）；測試程式版本：<span id="jsver">未載入</span></p>
+<p class="lead">把 HW3 建立的解鎖槽和一則加密訊息，經<b>測試用的 GAS</b> 存進你的雲端硬碟，再取回解密。確認雲端硬碟上、網路上都只有密文。請在做過 HW3 的同一個瀏覽器（Mac Chrome）上操作。</p>
+
+<div id="verdict" class="card verdict">⏳ 尚未測試</div>
+<div id="msg" class="card">請先填入測試用 GAS 的網址與 token。</div>
+
+<div class="card">
+  <p style="margin:0 0 4px"><small>測試用 GAS 網址（結尾是 /exec）：</small></p>
+  <input id="gas-url" autocomplete="off" spellcheck="false" placeholder="https://script.google.com/macros/s/…/exec">
+  <p style="margin:8px 0 4px"><small>TEST_TOKEN（GAS 執行 setup 後在執行紀錄中顯示）：</small></p>
+  <input id="gas-tok" autocomplete="off" spellcheck="false" placeholder="64 個字元">
+  <div class="btns" style="margin-top:8px"><button id="b-cfg" class="pri" type="button" data-busy>儲存並測試連線</button></div>
+  <p><small>網址與 token 只存在這個瀏覽器，不會上傳到 GitHub。測完可以按「清除」。</small></p>
+</div>
+
+<div class="card">
+  <p id="state" style="margin:0 0 10px;font-weight:600"></p>
+  <div class="btns">
+    <button id="b-1" class="pri" type="button" data-busy>① 上傳解鎖槽</button>
+    <button id="b-2" class="pri" type="button" data-busy>② 取回解鎖槽並用 passkey 解鎖</button>
+    <button id="b-3" class="pri" type="button" data-busy>③ 加密並上傳訊息</button>
+    <button id="b-4" class="pri" type="button" data-busy>④ 取回並解密</button>
+    <button id="b-5" class="pri" type="button" data-busy>⑤ 竄改測試</button>
+  </div>
+  <p style="margin:10px 0 0"><small>明文（只在這個瀏覽器）：</small> <span id="plain"></span></p>
+  <p style="margin:4px 0 0"><small>取回後解密：</small> <span id="plain2"></span></p>
+  <p style="margin:10px 0 0"><small>⑥ 手動確認：到 <b>drive.google.com</b> 的搜尋框輸入下面的標記字串（也可以打開「eu-island-hw4-test」資料夾看看檔案內容）：</small></p>
+  <p id="marker" style="font:600 18px ui-monospace,Menlo,monospace;margin:4px 0"></p>
+  <div class="btns">
+    <button id="b-dok" type="button">⑥ 搜尋不到 ✅</button>
+    <button id="b-dbad" type="button">⑥ 找到了 ❌</button>
+    <button id="b-copy" type="button">複製結果</button>
+    <button id="b-reset" type="button">清除</button>
+  </div>
+  <p id="copy-msg"><small></small></p>
+</div>
+
+<div class="card"><table><tbody id="checks"></tbody></table></div>
+<div class="card"><div id="log"></div></div>
+</main>
+<script src="hw4.js?v=1"></script>
+</body>
+</html>
