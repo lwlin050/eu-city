@@ -35,7 +35,7 @@ small{color:var(--mut)}
 <body>
 <main>
 <h1>HW7：公鑰目錄——簽章與偷換偵測</h1>
-<p class="lead">頁面版本 v2（2026-12-08）；測試程式版本：<span id="jsver">未載入</span></p>
+<p class="lead">頁面版本 v3（2026-12-08）；測試程式版本：<span id="jsver">未載入</span></p>
 <p class="lead">每位成員的公鑰在目錄（正式版是試算表）裡都附上自己的簽章（Ed25519＋抗量子的 ML-DSA-65）。你的裝置會記住每個人的「指紋」，之後只要有人偷換公鑰、送回舊版本，網頁就會警告並拒絕使用。頁面先自動測試，最後請你親手改掉目錄裡某人的公鑰，看會不會被抓到。只在本機計算。</p>
 
 <div id="verdict" class="card verdict">⏳ 測試中…</div>
@@ -68,7 +68,8 @@ small{color:var(--mut)}
 <div class="card"><div id="log"></div></div>
 </main>
 <script src="vendor/noble-pq-mldsa65.js?v=1"></script>
+<script src="vendor/noble-ed25519.js?v=1"></script>
 <script src="hw7-vectors.js?v=1"></script>
-<script src="hw7.js?v=2"></script>
+<script src="hw7.js?v=3"></script>
 </body>
 </html>
