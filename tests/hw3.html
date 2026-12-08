@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>HW3：解鎖槽測試</title>
+<style>
+:root{color-scheme:light dark;--bg:#f6f3ea;--card:#fffdf7;--ink:#26231d;--mut:#6b6458;--line:#d8d0bf;--ok:#2e7d32;--bad:#c62828;--acc:#5b7f3a}
+@media (prefers-color-scheme:dark){:root{--bg:#1c1b18;--card:#262420;--ink:#ece6d8;--mut:#a49c8c;--line:#3d3a33;--ok:#7bc47f;--bad:#ef7a7a;--acc:#9ccc65}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Noto Sans TC","PingFang TC",sans-serif}
+main{max-width:760px;margin:0 auto;padding:20px 16px 48px}
+h1{font-size:22px;margin:0 0 4px}
+p.lead{margin:0 0 16px;color:var(--mut)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin:12px 0}
+.verdict{font-size:20px;font-weight:600;padding:16px}
+.verdict.ok{border-color:var(--ok);color:var(--ok)}.verdict.bad{border-color:var(--bad);color:var(--bad)}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+button{font:inherit;min-height:44px;padding:8px 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+button:disabled{opacity:.45;cursor:default}
+table{width:100%;border-collapse:collapse;font-size:15px}
+td{padding:7px 4px;border-top:1px solid var(--line);vertical-align:top}
+td.s{width:2.2em;text-align:center;font-size:18px}
+td.d{color:var(--mut);font-size:13px}
+dl{display:grid;grid-template-columns:max-content 1fr;gap:4px 12px;margin:0;font-size:14px}
+dt{color:var(--mut)}dd{margin:0;overflow-wrap:anywhere}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px}
+#log{white-space:pre-wrap;font-size:13px;color:var(--mut);max-height:220px;overflow:auto}
+small{color:var(--mut)}
+.card.ok{border-color:var(--ok)}.card.bad{border-color:var(--bad);color:var(--bad)}
+#rk-show{font:600 20px/1.6 ui-monospace,Menlo,monospace;letter-spacing:.05em;overflow-wrap:anywhere}
+input{font:inherit;min-height:44px;padding:6px 10px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);width:100%;max-width:420px}
+ol{margin:6px 0 0;padding-left:1.4em;font-size:14px}
+</style>
+</head>
+<body>
+<main>
+<h1>HW3：解鎖槽</h1>
+<p class="lead">頁面版本 v1（2026-12-07）；測試程式版本：<span id="jsver">未載入</span></p>
+<p class="lead">產生一把測試用的「帳號金鑰」，用多個解鎖槽各包一份：每把 passkey 兩個槽（直接、掃碼），加上一個紙本復原金鑰槽。測試任何一個槽都能解開同一把金鑰。使用 HW1 已有的 hw1-test passkey（iCloud、Google 各一把），不需要另外建立。資料只存在這個瀏覽器，不連任何伺服器。</p>
+
+<div id="verdict" class="card verdict">⏳ 尚未測試</div>
+<div id="msg" class="card">請依下方步驟操作。</div>
+
+<div class="card">
+  <p id="state" style="margin:0 0 10px;font-weight:600"></p>
+  <div class="btns">
+    <button id="b-create" class="pri" type="button" data-busy>① 建立測試帳號</button>
+    <button id="b-add" class="pri" type="button" data-busy>② 加入 passkey 槽</button>
+    <button id="b-unlock" class="pri" type="button" data-busy>③ 用 passkey 解鎖</button>
+    <button id="b-lock" type="button" data-busy>⑤ 鎖定</button>
+  </div>
+  <div id="rk-box" class="card" hidden>
+    <p style="margin:0"><small>紙本復原金鑰（只顯示這一次，請抄下來）：</small></p>
+    <p id="rk-show"></p>
+    <input id="rk-confirm" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="輸入最後兩組（8 個字）確認">
+    <div class="btns" style="margin-top:8px"><button id="b-confirm" class="pri" type="button">確認並建立</button></div>
+  </div>
+  <p style="margin:12px 0 4px"><small>④ 用紙本復原金鑰解鎖：</small></p>
+  <input id="rk-input" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX">
+  <div class="btns" style="margin-top:8px">
+    <button id="b-rk" class="pri" type="button" data-busy>④ 用復原金鑰解鎖</button>
+    <button id="b-copy" type="button">複製結果</button>
+    <button id="b-reset" type="button">清除測試資料</button>
+  </div>
+  <p id="copy-msg"><small></small></p>
+  <p style="margin:8px 0 0"><small><b>建議步驟</b>（在 Mac Chrome 上做，清單裡同時有 iCloud 和 Google 兩把 hw1-test）：</small></p>
+  <ol>
+    <li>按 ①，抄下復原金鑰，輸入最後兩組確認。</li>
+    <li>按 ③，選 <b>iCloud</b> 那把 → 應顯示「尚未加入」。</li>
+    <li>按 ②，選 <b>iCloud</b> 那把 → 加入 passkey A。</li>
+    <li>按 ⑤ 鎖定，再按 ③ 選 <b>iCloud</b> → 解鎖。</li>
+    <li>按 ②，選 <b>Google</b> 那把 → 加入 passkey B（這一步驗證「解鎖後補加槽」）。</li>
+    <li>按 ⑤，再按 ③ 選 <b>Google</b> → 解鎖。</li>
+    <li>按 ⑤，在 ④ 隨便輸入錯的金鑰 → 應被拒絕；再輸入正確的復原金鑰 → 解鎖。</li>
+    <li>（選做）重新整理頁面，按 ③ 選「使用手機」掃碼，在 iPhone 上選 Google → 應命中掃碼路徑的槽。</li>
+    <li>按「複製結果」貼給 Claude。</li>
+  </ol>
+</div>
+
+<div class="card"><table><tbody id="checks"></tbody></table></div>
+<div class="card"><p style="margin:0 0 6px"><small>目前的解鎖槽（模擬存在伺服器上的資料）：</small></p><table><tbody id="slots"></tbody></table></div>
+<div class="card"><div id="log"></div></div>
+</main>
+<script src="hw3.js?v=1"></script>
+</body>
+</html>
