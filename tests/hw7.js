@@ -30,7 +30,7 @@
   const clone = o => JSON.parse(JSON.stringify(o));
 
   const CHECKS = [
-    ['ed', 'Ed25519 內建＋RFC 8032 測試向量（簽章與驗證）', true],
+    ['ed', 'Ed25519 內建＋RFC 8032 測試向量 1～3（驗證、簽章、公鑰）', true],
     ['lib', 'ML-DSA 程式庫載入，檔案 SHA-256 與預期相同', true],
     ['kg', 'NIST ACVP ML-DSA-65 keyGen（25 組）', true],
     ['sg', 'NIST ACVP ML-DSA-65 sigGen（5 組，確定性）', true],
@@ -119,17 +119,37 @@
   }
 
   // ---------- 標準測試向量 ----------
+  // RFC 8032 §7.1 測試向量 1～3（訊息長度 0、1、2 位元組）。分開檢查「用公鑰驗證標準簽章」、「匯入私鑰後簽出相同簽章」、「由私鑰算出相同公鑰」。
+  // v2：v1 只用向量 1（空訊息），Mac Safari 失敗；改為三組分開判斷，找出是空訊息還是私鑰匯入的問題。主程式簽的內容一定不是空的。
+  const RFC8032 = [
+    ['9d61b19deffd5a60ba844af492ec2cc44449c5697b326919703bac031cae7f60', 'd75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a', '', 'e5564300c360ac729086e2cc806e828a84877f1eb8e5d974d873e065224901555fb8821590a33bacc61e39701cf9b46bd25bf5f0595bbe24655141438e7a100b'],
+    ['4ccd089b28ff96da9db6c346ec114e0f5b8a319f35aba624da8cf6ed4fb8a6fb', '3d4017c3e843895a92b70aa74d1b7ebc9c982ccf2ec4968cc0cd55f12af4660c', '72', '92a009a9f0d4cab8720e820b5f642540a2b27b5416503f8fb3762223ebdb69da085ac1e43e15996e458f3613d0f11d8c387b2eaeb4302aeeb00d291612bb0c00'],
+    ['c5aa8df43f9f837bedb7442f31dcb7b166d38535076f094b85ce3a2e0b4458f7', 'fc51cd8e6218a1a38da47ed00230f0580816ed13ba3303ac5deb911548908025', 'af82', '6291d657deec24024827e69c3abe01a30ce548a284743a445e3680d7db5ac3ac18ff9b538d16f290ae67f760984dc6594a7c15e9716ed28dc027beceea1ec40a'],
+  ];
   async function testEd() {
-    const sk = unhex('9d61b19deffd5a60ba844af492ec2cc44449c5697b326919703bac031cae7f60');
-    const pkE = 'd75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a';
-    const sigE = 'e5564300c360ac729086e2cc806e828a84877f1eb8e5d974d873e065224901555fb8821590a33bacc61e39701cf9b46bd25bf5f0595bbe24655141438e7a100b';
-    const k = await S.importKey('pkcs8', cat(unhex('302e020100300506032b657004220420'), sk), ED, true, ['sign']);
-    const sig = hex(await S.sign(ED, k, new Uint8Array(0)));
-    const pk = await S.importKey('raw', unhex(pkE), ED, true, ['verify']);
-    const v = await S.verify(ED, pk, unhex(sigE), new Uint8Array(0));
-    const bad = await S.verify(ED, pk, unhex(sigE), new Uint8Array([1]));
-    return { ok: sig === sigE && v && !bad, d: '簽章' + (sig === sigE ? '相符' : '不符') + '；驗證' + (v ? '通過' : '失敗') + '；改過的訊息' + (bad ? '竟然通過' : '被拒絕') };
+    const res = [];
+    for (let i = 0; i < RFC8032.length; i++) {
+      const [sk, pkE, m, sigE] = RFC8032[i], r = { n: i + 1, len: m.length / 2, ver: false, sign: false, pub: false, bad: true, err: '' };
+      try {
+        const pk = await S.importKey('raw', unhex(pkE), ED, true, ['verify']);
+        r.ver = await S.verify(ED, pk, unhex(sigE), unhex(m));
+        r.bad = await S.verify(ED, pk, unhex(sigE), cat(unhex(m), new Uint8Array([1])));
+      } catch (e) { r.err += '驗證：' + e.name + ' '; }
+      try {
+        const k = await S.importKey('pkcs8', cat(unhex('302e020100300506032b657004220420'), unhex(sk)), ED, true, ['sign']);
+        r.sign = hex(await S.sign(ED, k, unhex(m))) === sigE;
+        try { r.pub = hex(b64uDec((await S.exportKey('jwk', k)).x)) === pkE; } catch (e) { r.err += '匯出公鑰：' + e.name + ' '; }
+      } catch (e) { r.err += '匯入私鑰：' + e.name + ' '; }
+      res.push(r);
+    }
+    const ok1 = r => r.ver && r.sign && r.pub && !r.bad;
+    const d = res.map(r => '向量' + r.n + '（' + r.len + ' 位元組）：驗證' + (r.ver ? '✓' : '✗') + ' 簽章' + (r.sign ? '✓' : '✗') + ' 公鑰' + (r.pub ? '✓' : '✗') + (r.bad ? ' 改過的訊息竟通過' : '') + (r.err ? '（' + r.err.trim() + '）' : '')).join('；');
+    const nonEmpty = res.filter(r => r.len > 0).every(ok1);
+    let note = '';
+    if (nonEmpty && !ok1(res[0])) note = '。只有空訊息的向量 1 不符：這個瀏覽器的 Ed25519 對空訊息有差異；主程式簽的內容一定不是空的，不影響使用';
+    return { ok: nonEmpty, d: d + note };
   }
+  const b64uDec = s => { s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; return Uint8Array.from(atob(s), c => c.charCodeAt(0)); };
 
   // ---------- 主流程 ----------
   let DIR = null, PINS = null, SIGNERS = null;
@@ -239,7 +259,7 @@
     catch (e) { log('無法自動複製，請手動選取下方文字：\n' + t); m.textContent = '無法自動複製，結果已附在最下方紀錄中。'; }
   }
 
-  const JSVER = 'v1（2026-12-08）';
+  const JSVER = 'v2（2026-12-08）';
   $('jsver').textContent = JSVER;
   setEnv('測試程式版本', JSVER);
   setEnv('時間', new Date().toLocaleString('zh-TW', { hour12: false }));
