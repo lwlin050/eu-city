@@ -551,7 +551,7 @@ Object.assign(C4.v,{
 const CITY3D={p:PRG3D,v:C4.v,b:C4.b,k:C4.k,c:C4.c};
 // 車輛實際行駛軌跡（含轉彎曲線與靠右車道）取樣成點雲，供建築物擺放時避讓
 const VCL={};
-function vehCloud(id){if(VCL[id])return VCL[id];const L=LAY[id];if(!L)return null;const pp=L.pp,LO=L.road?L.road.asphalt/4:(id==='v'&&typeof PF==='function'&&PF('v')&&PF('v').roadSpec?PF('v').roadSpec.asphalt/4:(typeof S2RDS!=='undefined'?S2RDS.asphalt/4:.11)),G=new Map(),C=.3,key=(x,z)=>Math.floor(x/C)+','+Math.floor(z/C);
+function vehCloud(id){if(VCL[id])return VCL[id];const L=LAY[id];if(!L)return null;const pp=L.pp,LO=L.road?L.road.asphalt*.275:(id==='v'&&typeof PF==='function'&&PF('v')&&PF('v').roadSpec?PF('v').roadSpec.asphalt*.275:(typeof S2RDS!=='undefined'?S2RDS.asphalt*.275:.11)),G=new Map(),C=.3,key=(x,z)=>Math.floor(x/C)+','+Math.floor(z/C);
  const tn=(u,v)=>{const d=Math.hypot(v[0]-u[0],v[1]-u[1])||1;return[(v[0]-u[0])/d,(v[1]-u[1])/d]};
  const add=(x,z)=>{const k=key(x,z);let a=G.get(k);if(!a)G.set(k,a=[]);a.push(x,z)};
  L.adj.forEach((nb,a)=>nb.forEach(b=>{const prevs=L.adj[a].length?L.adj[a]:[-1],nexts=L.adj[b].length?L.adj[b]:[a];prevs.forEach(pv=>nexts.forEach(nx=>{const A=pp[a],B=pp[b],Cn=pp[nx],P0=pv>=0?pp[pv]:null,l=Math.hypot(B[0]-A[0],B[1]-A[1])||1,t0=P0&&pv!==b?tn(P0,B):tn(A,B),t1=tn(A,Cn),k=Math.min(l*.55,.32);
@@ -676,7 +676,7 @@ function wearState(id){const N=typeof NAT!=='undefined'?NAT:null,W=N&&N.W[id]||(
  return{sl:cool?'long':'short',coat:cold,scarf:cold,rain}}/* 有當地預報氣溫時依氣溫（<9°C 大衣圍巾、<18°C 長袖），否則依季節；下雪一律大衣 */
 const GLS=new THREE.MeshStandardMaterial({color:0x1d2a3a,roughness:.2,metalness:.6});
 function mkCar(col){const g=new THREE.Group();bx(g,.4,.1,.19,col,0,.1,0);bx(g,.22,.09,.17,col,-.02,.19,0);const gl=new THREE.Mesh(new THREE.BoxGeometry(.2,.06,.175),GLS);gl.position.set(-.02,.19,0);g.add(gl);
- [[-.13,-.1],[.13,-.1],[-.13,.1],[.13,.1]].forEach(p=>{const w=new THREE.Mesh(new THREE.CylinderGeometry(.045,.045,.04,10),M(0x1a1a1a));w.rotation.x=Math.PI/2;w.position.set(p[0],.045,p[1]);g.add(w)});
+ [[-.13,-.075],[.13,-.075],[-.13,.075],[.13,.075]].forEach(p=>{const w=new THREE.Mesh(new THREE.CylinderGeometry(.045,.045,.04,10),M(0x1a1a1a));w.rotation.x=Math.PI/2;w.position.set(p[0],.045,p[1]);g.add(w)});
  [-.08,.08].forEach(z=>{const l=new THREE.Mesh(new THREE.BoxGeometry(.015,.03,.04),BM(0xfff2b0));l.position.set(.205,.1,z);g.add(l)});g.traverse(o=>{o.castShadow=false});return g}
 // ---------- 城際彩繪列車：每列車一個主題，車身側面貼彩繪（窗帶下方），車身底色跟著主題 ----------
 const TRTH=[
@@ -816,7 +816,7 @@ function mkBusker(type){const G=new THREE.Group(),P=(sk,sh,pn,hr,st,hat,out,ht)=
   upd=t=>{Z.a[1].rotation.x=-1.4+Math.sin(t*3)*.25;Z.a[1].rotation.z=-.2;Z.e[1].rotation.x=-.4;Z.a[0].rotation.x=-.6;Z.hd.rotation.y=Math.sin(t*.9)*.3}}
  G.add(Z.g);return{G,Z,upd}}
 function mkBus(col){const G=new THREE.Group();bx(G,.95,.2,.22,col,0,.17,0);bx(G,.95,.03,.225,0xf4f1e8,0,.29,0);bx(G,.9,.07,.225,0x1d2a3a,0,.22,0).material=GLS;bx(G,.02,.12,.2,0x1d2a3a,.47,.2,0).material=GLS;
- [[-.3,-.11],[-.3,.11],[.3,-.11],[.3,.11]].forEach(p=>{const w=new THREE.Mesh(new THREE.CylinderGeometry(.045,.045,.04,10),M(0x1a1a1a));w.rotation.x=Math.PI/2;w.position.set(p[0],.045,p[1]);G.add(w)});G.traverse(o=>{o.castShadow=false});return G}
+ [[-.3,-.085],[-.3,.085],[.3,-.085],[.3,.085]].forEach(p=>{const w=new THREE.Mesh(new THREE.CylinderGeometry(.045,.045,.04,10),M(0x1a1a1a));w.rotation.x=Math.PI/2;w.position.set(p[0],.045,p[1]);G.add(w)});G.traverse(o=>{o.castShadow=false});return G}
 function mkTram(col){const mk=()=>{const G=new THREE.Group();bx(G,.8,.22,.22,col,0,.18,0);bx(G,.8,.03,.225,0xf4f1e8,0,.31,0);bx(G,.76,.07,.225,0x1d2a3a,0,.23,0).material=GLS;[-.2,.2].forEach(o=>[-.1,.1].forEach(z=>{const w=new THREE.Mesh(new THREE.CylinderGeometry(.04,.04,.03,10),M(0x1a1a1a));w.rotation.x=Math.PI/2;w.position.set(o,.04,z);G.add(w)}));bx(G,.12,.015,.1,0x555555,0,.37,0);G.traverse(o=>{o.castShadow=false});return G};return[mk(),mk()]}
 const segD=(x,z,a,b)=>{const dx=b[0]-a[0],dz=b[1]-a[1],t=Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz||1)));return Math.hypot(x-a[0]-dx*t,z-a[1]-dz*t)};
 function mkWV(L,vadj,sp){const ok=vadj.map((n,i)=>n.length?i:-1).filter(i=>i>=0);if(!ok.length)return null;const pick=(f,p)=>{const c=vadj[f].filter(n=>n!==p),cc=c.length?c:vadj[f];return cc[Math.floor(Math.random()*cc.length)]},a=ok[Math.floor(Math.random()*ok.length)],b=pick(a,-1);return{L,a,b,n2:pick(b,a),prev:-1,t:Math.random()*.5,sp,x:0,z:0,h:0,pick,trail:[]}}
@@ -835,23 +835,23 @@ function vehBlock(v){const w=v.w,L=w.L,pp=L.pp,R=L.res||(L.res={}),p=vehPos(v),f
  for(const n in R)if(R[n]===v&&+n!==w.b){const q=pp[n];if(Math.hypot(p[0]-q[0],p[1]-q[1])>clr)delete R[n]}
  let blk=false;
  // 1) 前方有車（同車道或橫在前面）就停
- v.by=null;for(const o of VEHS){if(o===v||o.w.L!==L||(o.w.a===w.b&&o.w.b===w.a))continue;/* 同一段路對向車道不互擋 */const q=vehPos(o),dx=q[0]-p[0],dz=q[1]-p[1],ah=dx*fx+dz*fz;if(ah<=0)continue;const c=Math.abs(Math.cos(o.w.h-w.h)),sn=Math.sqrt(Math.max(0,1-c*c)),ea=o.hl*c+.09*sn,el=o.hl*sn+.09*c;if(ah>v.hl+ea+.12)continue;const lat=Math.abs(dx*fz-dz*fx);if(Math.cos(o.w.h-w.h)<-.7&&lat>.13)continue;/* 對向車道會車 */if(lat<.09+el){if(o.by===v&&v.id<o.id)continue;/* 互相擋住時編號小的先走 */blk=true;v.by=o;v.why='car';break}}
+ v.by=null;for(const o of VEHS){if(o===v||o.w.L!==L||(o.w.a===w.b&&o.w.b===w.a))continue;/* 同一段路對向車道不互擋 */const q=vehPos(o),dx=q[0]-p[0],dz=q[1]-p[1],ah=dx*fx+dz*fz;if(ah<=0)continue;const c=Math.abs(Math.cos(o.w.h-w.h)),sn=Math.sqrt(Math.max(0,1-c*c)),ea=o.hl*c+.075*sn,el=o.hl*sn+.075*c;if(ah>v.hl+ea+.12)continue;const lat=Math.abs(dx*fz-dz*fx);if(Math.cos(o.w.h-w.h)<-.7&&lat>.13)continue;/* 對向車道會車 */if(lat<.075+el){if(o.by===v&&lat>.14)continue;/* [Muse] 互擋時只有橫向間隙真的夠寬（>.14）才准擦身通過，否則停等，不再硬穿 */blk=true;v.by=o;v.why='car';break}}
  // 2) 路口預約：接近下一個路口時先取得通行權
  if(!blk){const B=pp[w.b],rem=Math.hypot(B[0]-p[0],B[1]-p[1]);if(rem<clr+.15){const h=R[w.b];if(h&&h!==v){const q=vehPos(h),Bq=pp[w.b];if(Math.hypot(q[0]-Bq[0],q[1]-Bq[1])>h.hl+.38&&h.w.b!==w.b)delete R[w.b];else{blk=true;v.why='node'}}if(!blk)R[w.b]=v}}
  // 等待時讓出身後的路口；被前車擋住且尚未進入路口時，也讓出前方路口（避免互相卡死）
  if(blk){for(const n in R)if(R[n]===v&&+n!==w.b)delete R[n];if(v.why==='car'&&R[w.b]===v){const B=pp[w.b];if(Math.hypot(B[0]-p[0],B[1]-p[1])>v.hl+.3||(v.by&&v.by.w.b===w.b))delete R[w.b]/* 擋路的車也要進同一路口：把通行權讓給它 */}}
  return blk}
-function addVeh(g,id,V,sp,sc){const L=LAY[id],pl=L.pz,vadj=L.adj.map((nb,a)=>nb.filter(b=>!pl||segD(pl.x,pl.z,L.pp[a],L.pp[b])>1.65)),w0=mkWV(L,vadj,sp);let w=w0;if(!w)return;for(let tr=0;tr<12;tr++){stepV(w,0);if(!VEHS.some(o=>o.w.L===L&&Math.hypot(o.w.x-w.x,o.w.z-w.z)<1.4))break;w=mkWV(L,vadj,sp)}/* 生成時避開其他車 */const parts=Array.isArray(V)?V:[V];parts.forEach(p=>{p.scale.setScalar(sc);g.add(p)});
- const vr={w,id:VEHN++,LO:L.road?L.road.asphalt/4:0,hl:.12*sc};{const bb=new THREE.Box3();parts.forEach(p=>bb.expandByObject(p));if(!bb.isEmpty()){const z=new THREE.Vector3();bb.getSize(z);vr.hl=Math.max(z.x,z.z)/2}}
+function addVeh(g,id,V,sp,sc){const L=LAY[id],pl=L.pz,vadj=L.adj.map((nb,a)=>nb.filter(b=>!pl||segD(pl.x,pl.z,L.pp[a],L.pp[b])>1.65)),w0=mkWV(L,vadj,sp);let w=w0;if(!w)return;for(let tr=0;tr<12;tr++){stepV(w,0);if(!VEHS.some(o=>o.w.L===L&&Math.hypot(o.w.x-w.x,o.w.z-w.z)<1.4))break;w=mkWV(L,vadj,sp)}/* 生成時避開其他車 */const parts=Array.isArray(V)?V:[V];parts.forEach(p=>{p.scale.set(sc,sc,sc*.78);g.add(p)});/* [Muse] 車身寬度縮放 .78：對向會車不再互穿（見 CLAUDE_UI_UX_P0.md 間隙計算） */
+ const vr={w,id:VEHN++,LO:L.road?L.road.asphalt*.275:0,hl:.12*sc};w.LO=vr.LO;{const bb=new THREE.Box3();parts.forEach(p=>bb.expandByObject(p));if(!bb.isEmpty()){const z=new THREE.Vector3();bb.getSize(z);vr.hl=Math.max(z.x,z.z)/2}}
  // 分節車輛（電車、雙節公車）：除最前一節外，其餘車廂拆成獨立零件，沿著行駛軌跡各自定位與轉向
  const JS=[];{let VB=null;parts[0].traverse(o=>{if(!VB&&o.userData&&o.userData.secs&&o.userData.secs.length>1)VB=o});
   if(VB){const S=VB.userData.secs,n=S.length,sl=VB.userData.sl,gp=VB.userData.gap;let yo=0;for(let o=VB;o&&o!==parts[0];o=o.parent)yo+=o.position.y;
-   const lead=S[n-1];lead.position.x=0;for(let k=1;k<n;k++){const sec=S[n-1-k],P2=new THREE.Group();VB.remove(sec);sec.position.set(0,yo,0);P2.add(sec);P2.scale.setScalar(sc);g.add(P2);parts.push(P2);const jf=(sl/2+gp+(k-1)*(sl+gp))*sc;JS.push([jf,jf+sl*sc])}
+   const lead=S[n-1];lead.position.x=0;for(let k=1;k<n;k++){const sec=S[n-1-k],P2=new THREE.Group();VB.remove(sec);sec.position.set(0,yo,0);P2.add(sec);P2.scale.set(sc,sc,sc*.78);g.add(P2);parts.push(P2);const jf=(sl/2+gp+(k-1)*(sl+gp))*sc;JS.push([jf,jf+sl*sc])}
    vr.mid=(n-1)*(sl+gp)/2*sc;/* 車身中點（供跟車判斷） */}}
  if(typeof S2vehLights==='function'){/* 車燈：最前一節車頭、最後一節車尾 */let VB=null;parts[0].traverse(o=>{if(!VB&&o.userData&&o.userData.secs)VB=o});const bb=new THREE.Box3();
   if(VB){const S=VB.userData.secs,lead=S[S.length-1],last=S.length>1?S[0]:lead;const m0=lead.children[0];if(m0&&m0.geometry&&m0.geometry.parameters){const gp=m0.geometry.parameters,yo=m0.position.y-gp.height/2;const fr=new THREE.Group();fr.position.y=yo;lead.add(fr);const rr=new THREE.Group();rr.position.y=yo;last.add(rr);S2vehLights(fr,rr,gp.width,gp.depth,gp.height,gp.width,/bus|tram/.test(VB.userData.kind||'')?2:1)}}
-  else{const P0=parts[0];P0.updateMatrixWorld(true);const sv=P0.scale.x;P0.scale.setScalar(1);P0.rotation.set(0,0,0);P0.position.set(0,0,0);P0.updateMatrixWorld(true);bb.setFromObject(P0);const wp=new THREE.Vector3().setFromMatrixPosition(P0.matrixWorld);P0.scale.setScalar(sv);if(!bb.isEmpty()){const z=new THREE.Vector3(),c=new THREE.Vector3();bb.getSize(z);bb.getCenter(c);const G2=new THREE.Group();G2.position.set(c.x-wp.x,bb.min.y-wp.y,c.z-wp.z);P0.add(G2);S2vehLights(G2,null,z.x,z.z,z.y)}}}VEHS.push(vr);vr.parts=parts;vr.sl=(JS.length?(JS[0][1]-JS[0][0]):vr.hl*2);parts.forEach(p=>p.userData.skipAudit=1);w.hl=vr.hl;
- live.push(t=>{vr.why='';if(S2block(w,t,sc))vr.why='light/ped';else if(!vehBlock(vr))stepV(w,DT);const LO=L.road?L.road.asphalt/4:0;// 靠右行駛：偏離道路中線 1/4 路寬
+  else{const P0=parts[0];P0.updateMatrixWorld(true);const sv=P0.scale.x;P0.scale.set(1,1,1);P0.rotation.set(0,0,0);P0.position.set(0,0,0);P0.updateMatrixWorld(true);bb.setFromObject(P0);const wp=new THREE.Vector3().setFromMatrixPosition(P0.matrixWorld);P0.scale.set(sv,sv,sv*.78);if(!bb.isEmpty()){const z=new THREE.Vector3(),c=new THREE.Vector3();bb.getSize(z);bb.getCenter(c);const G2=new THREE.Group();G2.position.set(c.x-wp.x,bb.min.y-wp.y,c.z-wp.z);P0.add(G2);S2vehLights(G2,null,z.x,z.z,z.y)}}}VEHS.push(vr);vr.parts=parts;vr.sl=(JS.length?(JS[0][1]-JS[0][0]):vr.hl*2);parts.forEach(p=>p.userData.skipAudit=1);w.hl=vr.hl;
+ live.push(t=>{vr.why='';if(S2block(w,t,sc))vr.why='light/ped';else if(!vehBlock(vr))stepV(w,DT);const LO=L.road?L.road.asphalt*.275:0;// 靠右行駛：偏離道路中線 .275 路寬（[Muse] 原 1/4，對向中心距 .15→.165）
  parts.forEach((p,j)=>{let q;if(!j)q=[w.x,w.z,w.h];else if(JS[j-1]){const f=trailPt(w,JS[j-1][0]),b=trailPt(w,JS[j-1][1]);q=[(f[0]+b[0])/2,(f[1]+b[1])/2,Math.atan2(f[0]-b[0],f[1]-b[1])]}else q=trailAt(w,.95*sc);const fx=Math.sin(q[2]),fz=Math.cos(q[2]);{const px=q[0]-fz*LO,pz=q[1]+fx*LO;if(typeof S2lift==='function'){const hl=vehHL(p),hF=S2lift(id,px+fx*hl,pz+fz*hl),hB=S2lift(id,px-fx*hl,pz-fz*hl),hC=S2lift(id,px,pz);/* [Claude] 上拱橋：前後輪各貼橋面，車身依坡度俯仰 */p.position.set(px,.34+Math.max((hF+hB)/2,hC-.03),pz);p.rotation.z=Math.atan2(hF-hB,2*hl)}else p.position.set(px,.34,pz)}p.rotation.y=q[2]-Math.PI/2})})}
 function vehHL(p){if(p.userData.hl!==undefined)return p.userData.hl;const r=p.rotation.clone();p.rotation.set(0,0,0);p.updateMatrixWorld(true);const bb=new THREE.Box3(),tb=new THREE.Box3();p.traverse(o=>{if(!o.isMesh||o.userData.skipAudit||!o.geometry||(o.material&&o.material.blending===THREE.AdditiveBlending))return;o.geometry.computeBoundingBox();tb.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld);bb.union(tb)});p.rotation.copy(r);p.updateMatrixWorld(true);return p.userData.hl=bb.isEmpty()?.15:(bb.max.x-bb.min.x+(bb.max.z-bb.min.z)>0?Math.max(bb.max.x-bb.min.x,bb.max.z-bb.min.z):.3)/2*.8}
 function mkSpec(i,off){const Z=mkPerson([0xf1c9a5,0xe0ac82,0xc68863,0x8d5a3c][i%4],[0xe8574a,0x3f7fc0,0xf2b632,0x4fa36a,0x8a5fb0,0xf4f1e8][i%6],[0x2f3a4f,0x3b4a6a,0x6a5a4a][i%3],[0x2a1d14,0x5a3a22,0xc9a050,0x1a1a1a][i%4],i%4,0xc8553d,i%3===1?'skirt':undefined,i%5===0?'straw':null);
@@ -995,9 +995,25 @@ let DT=0,LT=0;live.push(t=>{DT=Math.min(.1,Math.max(0,t-LT));LT=t});
 const wrapA=a=>{while(a>Math.PI)a-=6.283;while(a<-Math.PI)a+=6.283;return a};
 const WK=[],SWO=.21;function mkW(id,sp,off){const L=LAY[id],a=(L.cn&&L.cn.length?L.cn[Math.floor(Math.random()*L.cn.length)]:Math.floor(Math.random()*L.pp.length)),w={id,L,a,b:L.adj[a][0],t:Math.random(),prev:-1,sp,off,x:0,z:0,h:0,ph:Math.random()*6,path:[],mv:1};WK.push(w);return w}
 live.push(t=>{if(t-(WEAR.t??-9)<1&&t>=(WEAR.t??-9))return;WEAR.t=t;const S={};WEAR.forEach(r=>{const id=typeof r.id==='function'?r.id():r.id;if(!id)return;const s=S[id]||(S[id]=wearState(id));r.Z.wear(r.ride?Object.assign({ride:1},s):s)})});/* 每秒依各城天氣／氣溫更新穿著 */
-function stepW(w,dt){if(w.mv){const A=w.L.pp[w.a],B=w.L.pp[w.b];w.t+=w.sp*dt/(Math.hypot(B[0]-A[0],B[1]-A[1])||1);
- if(w.t>=1){w.t=0;w.prev=w.a;w.a=w.b;let nb=w.path.length?w.path.shift():null;if(nb==null){const ns=w.L.adj[w.a].filter(n=>n!==w.prev),c=ns.length?ns:w.L.adj[w.a];nb=c[Math.floor(Math.random()*c.length)]}w.b=nb}w.ph+=w.sp*dt*(w.pm||7)}
- const A=w.L.pp[w.a],B=w.L.pp[w.b],dx=B[0]-A[0],dz=B[1]-A[1],l=Math.hypot(dx,dz)||1;const sw=w.L.swo||SWO,so=w.off<0?-sw:sw;w.x=A[0]+dx*w.t-dz/l*so;w.z=A[1]+dz*w.t+dx/l*so;if(typeof S2walkClamp==='function'){const q=S2walkClamp(w.id,w.x,w.z);w.x=q[0];w.z=q[1]}/* 過橋：人行道偏移收進橋面，不從橋旁或橋下走過河面 */w.h+=wrapA(Math.atan2(dx,dz)-w.h)*Math.min(1,dt*7)}
+function stepW(w,dt){const A0=w.L.pp[w.a],B0=w.L.pp[w.b],dx0=B0[0]-A0[0],dz0=B0[1]-A0[1],l0=Math.hypot(dx0,dz0)||1,ux=dx0/l0,uz=dz0/l0;
+ /* [Muse] 跟隨避讓：同向行人／騎乘者追近前方的人時減速到對方速度，較快的騎乘者同時向外側微偏移超車，不再直接穿過 */
+ let esp=w.sp,dgT=0;
+ if(w.mv&&w.x){for(const o of WK){if(o===w||o.L!==w.L||!o.x)continue;const rx=o.x-w.x,rz=o.z-w.z,ah=rx*ux+rz*uz;if(ah<=-.25||ah>.32)continue;/* ah 為負＝正在超車中，偏移維持到完全通過 */const lat=Math.abs(rx*uz-rz*ux);if(lat>.08)continue;const ohx=Math.sin(o.h),ohz=Math.cos(o.h),hd=ohx*ux+ohz*uz;
+   if(hd<-.5){if(ah<=0)continue;dgT=WK.indexOf(w)%2?.07:-.05;if(ah<.2)esp=Math.min(esp,w.sp*.6);continue}/* 對向相遇：兩人往相反側讓開 */
+   if(hd<.5)continue;
+   if(w.sp>o.sp+.05)dgT=.07;/* 較快者向外側偏移超車 */
+   if(ah<=0||lat>.055)continue;/* 已偏移到足夠間隙，不再被前車速度拖住 */
+   const ov=o.mv?(o.v??o.sp):0;esp=Math.min(esp,ov+Math.max(0,ah-.14)*1.6)}}
+ w.dg=(w.dg||0)+(dgT-(w.dg||0))*Math.min(1,dt*3);
+ /* [Muse] 在車道範圍內（路口轉角／橋面）且有車接近時加快通過，配合車輛全車身禮讓，不在車側停留 */
+ if(w.mv&&w.x&&Math.hypot(w.ox||0,w.oz||0)<.14&&typeof VEHS!=='undefined'){for(const v of VEHS){if(v.w.L!==w.L)continue;const q=vehPos(v),rx=w.x-q[0],rz=w.z-q[1],fx=Math.sin(v.w.h),fz=Math.cos(v.w.h),ah=rx*fx+rz*fz;if(ah>-(v.hl+.1)&&ah<v.hl+.45&&Math.abs(rx*fz-rz*fx)<.13){esp=Math.max(esp,w.sp*1.6);break}}}
+ w.v=w.mv?esp:0;
+ if(w.mv){w.t+=esp*dt/l0;
+  if(w.t>=1){w.t=0;w.prev=w.a;w.a=w.b;let nb=w.path.length?w.path.shift():null;if(nb==null){const ns=w.L.adj[w.a].filter(n=>n!==w.prev),c=ns.length?ns:w.L.adj[w.a];nb=c[Math.floor(Math.random()*c.length)]}w.b=nb}w.ph+=esp*dt*(w.pm||7)}
+ const A=w.L.pp[w.a],B=w.L.pp[w.b],dx=B[0]-A[0],dz=B[1]-A[1],l=Math.hypot(dx,dz)||1;const sw=(w.L.swo||SWO)+(w.dg||0),so=w.off<0?-sw:sw;
+ /* [Muse] 偏移向量平滑過渡：到路口轉彎時沿弧線切換人行道偏移，不再瞬間切角瞬移 */
+ const tx=-dz/l*so,tz=dx/l*so;if(w.ox===undefined){w.ox=tx;w.oz=tz}else{const k=Math.min(1,dt*2.4);w.ox+=(tx-w.ox)*k;w.oz+=(tz-w.oz)*k}
+ w.x=A[0]+dx*w.t+w.ox;w.z=A[1]+dz*w.t+w.oz;if(typeof S2walkClamp==='function'){const q=S2walkClamp(w.id,w.x,w.z);w.x=q[0];w.z=q[1]}/* 過橋：人行道偏移收進橋面，不從橋旁或橋下走過河面 */w.h+=wrapA(Math.atan2(dx,dz)-w.h)*Math.min(1,dt*7)}
 function bfs(L,from,to){const q=[from],pr={};pr[from]=-1;while(q.length){const u=q.shift();if(u===to)break;L.adj[u].forEach(v=>{if(pr[v]===undefined){pr[v]=u;q.push(v)}})}const p=[];let u=to;while(u!==from&&u!==undefined&&u!==-1){p.unshift(u);u=pr[u]}return p}
 function gait(Z,ph,mv){const s=Math.sin(ph)*mv,c=Math.cos(ph)*mv;Z.l[0].rotation.x=s*.65;Z.l[1].rotation.x=-s*.65;Z.k[0].rotation.x=Math.max(0,-c)*.9;Z.k[1].rotation.x=Math.max(0,c)*.9;Z.a[0].rotation.x=-s*.5;Z.a[1].rotation.x=s*.5;Z.a[0].rotation.z=Z.a[1].rotation.z=0;Z.e[0].rotation.x=Z.e[1].rotation.x=-.3;Z.tor.rotation.y=s*.12;Z.tor.rotation.x=.06*mv;Z.hd.rotation.y=-s*.06;return Math.abs(c)*.018}
 const SK=[0xf1c9a5,0xe0ac82,0xc68863,0x8d5a3c],SH=[0xe8574a,0x3f7fc0,0xf2b632,0x4fa36a,0x8a5fb0,0xf4f1e8,0x2f3a4f],PN=[0x2f3a4f,0x3b4a6a,0x6a5a4a,0x222222],HR=[0x2a1d14,0x5a3a22,0xc9a050,0x1a1a1a];
@@ -1008,9 +1024,9 @@ isl.forEach((g,k)=>{const id=CT[k].id;const PFc=typeof PFon==='function'&&PFon(i
  // 車輛比照維也納：使用維也納平台的汽車、公車、電車造型（實際尺寸，縮放 1）；維也納平台不存在時退回舊造型
  const VP=typeof PFon==='function'&&PFon('v')?PF('v'):null;
  if(VP){[0xe8574a,0x5b8fd9].forEach(c=>addVeh(g,id,PFwrap(VP.makeCar(c)),.5+Math.random()*.2,VSC));if(typeof S2vehBus==='function'){/* 依各城市實際車輛：電車、公車、計程車 */addVeh(g,id,PFwrap(S2vehBus(id)),.45+Math.random()*.1,VSC);(S2LIV[id].tram||[]).forEach((_,j)=>addVeh(g,id,PFwrap(S2vehTram(id,j)),.38+Math.random()*.1,VSC));addVeh(g,id,PFwrap(S2vehTaxi(id)),.55+Math.random()*.15,VSC);return}addVeh(g,id,PFwrap(VP.makeBus()),.45+Math.random()*.1,VSC);if(id!=='c')addVeh(g,id,PFwrap(VP.makeTram()),.4+Math.random()*.1,VSC);return}
- for(let i=0;i<2;i++)addVeh(g,id,mkCar([0xe8574a,0x5b8fd9][i]),.5+Math.random()*.2,1.2);
- addVeh(g,id,mkBus(({p:0x2f6fb0,v:0xd0242a,b:0x3f7fc0,k:0x2f9a5a,c:0xd9892b})[id]),.45+Math.random()*.1,1.1);
- if(id!=='c')addVeh(g,id,S2tram(id),.4+Math.random()*.1,1.1)});
+ for(let i=0;i<2;i++)addVeh(g,id,mkCar([0xe8574a,0x5b8fd9][i]),.5+Math.random()*.2,1);
+ addVeh(g,id,mkBus(({p:0x2f6fb0,v:0xd0242a,b:0x3f7fc0,k:0x2f9a5a,c:0xd9892b})[id]),.45+Math.random()*.1,.9);
+ if(id!=='c')addVeh(g,id,S2tram(id),.4+Math.random()*.1,.9)});
 function mkBike(i){const G=new THREE.Group(),Z=mkPerson(SK[i%4],SH[(i*2+1)%7],PN[i%4],HR[(i*3)%4],i%4,0xe8574a,undefined,i%2?'cap':null),wh=[];
  [-1,1].forEach(s=>{const w=new THREE.Group();w.position.set(0,.09,s*.17);const t=new THREE.Mesh(new THREE.TorusGeometry(.085,.012,6,16),M(0x222222));t.rotation.y=Math.PI/2;w.add(t);const sp=new THREE.Mesh(new THREE.BoxGeometry(.01,.17,.008),M(0x888888));w.add(sp);G.add(w);wh.push(w)});
  const bar=new THREE.Mesh(new THREE.CylinderGeometry(.01,.01,.36,5),M(0x3a4a6a));bar.rotation.x=Math.PI/2;bar.position.set(0,.17,0);G.add(bar);const hb=new THREE.Mesh(new THREE.CylinderGeometry(.01,.01,.14,5),M(0x3a4a6a));hb.rotation.z=Math.PI/2;hb.position.set(0,.22,.17);G.add(hb);

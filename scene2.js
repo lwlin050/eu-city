@@ -233,7 +233,7 @@ function S2walk(g,id,k){const n=id==='k'?4:2,cols=[0x23324a,0x1d1d1d,0x8a2f2a,0x
   /* 雨傘改由穿著系統依當地天氣決定（原本布拉提斯拉瓦行人一律撐傘） */if(typeof WEAR!=='undefined')WEAR.push({Z,id});const w=Object.assign(mkW(id,.16+Math.random()*.08,(i%2?1:-1)*.05),{pm:18});Z.g.scale.setScalar(PSC);g.add(Z.g);live.push(t=>{const q=i%2===1&&typeof NAT!=='undefined'&&NAT.late();Z.g.visible=!q;if(q)return;/* 深夜行人減半 */stepW(w,DT);const b=gait(Z,w.ph,1);Z.g.position.set(w.x,.353+b*PSC+(typeof S2lift==='function'?S2lift(id,w.x,w.z):0),w.z);Z.g.rotation.y=w.h})}
  if(id==='v'&&!(typeof V3ON!=='undefined'&&V3ON)){const H=new THREE.Group(),br=0x6a4028;const bd=new THREE.Mesh(new THREE.CylinderGeometry(.06,.065,.26,8),M(br));bd.rotation.z=Math.PI/2;bd.position.y=.24;H.add(bd);const nk=new THREE.Mesh(new THREE.CylinderGeometry(.03,.045,.16,6),M(br));nk.position.set(.14,.31,0);nk.rotation.z=-.6;H.add(nk);
   const hd=new THREE.Mesh(new THREE.BoxGeometry(.11,.05,.05),M(br));hd.position.set(.21,.37,0);hd.rotation.z=-.4;H.add(hd);const lg=[];[[.1,.04],[.1,-.04],[-.1,.04],[-.1,-.04]].forEach(p=>{const L=new THREE.Group();L.position.set(p[0],.2,p[1]);const m=new THREE.Mesh(new THREE.CylinderGeometry(.015,.012,.2,5),M(0x3a2414));m.position.y=-.1;L.add(m);H.add(L);lg.push(L)});
-  const C=new THREE.Group();bx(C,.3,.12,.2,0x1d1d1d,0,.2,0);bx(C,.14,.1,.2,0x1d1d1d,-.08,.31,0).material=GLS;[[.1,.07],[-.1,.1]].forEach(q=>[-1,1].forEach(s=>{const w=new THREE.Mesh(new THREE.TorusGeometry(q[1],.008,4,12),M(0x6a1a1a));w.position.set(q[0],q[1],s*.11);C.add(w)}));beam(C,[.15,.2,.06],[.42,.22,.06],.006,0x3a2414);beam(C,[.15,.2,-.06],[.42,.22,-.06],.006,0x3a2414);
+  const C=new THREE.Group();bx(C,.3,.12,.2,0x1d1d1d,0,.2,0);bx(C,.14,.1,.2,0x1d1d1d,-.08,.31,0).material=GLS;[[.1,.07],[-.1,.1]].forEach(q=>[-1,1].forEach(s=>{const w=new THREE.Mesh(new THREE.TorusGeometry(q[1],.008,4,12),M(0x6a1a1a));w.position.set(q[0],q[1],s*.09);C.add(w)}));beam(C,[.15,.2,.06],[.42,.22,.06],.006,0x3a2414);beam(C,[.15,.2,-.06],[.42,.22,-.06],.006,0x3a2414);
   const D=mkPerson(S2SK[0],0x1d1d1d,0x1d1d1d,S2HR[3],0,0x1d1d1d,undefined,'dome');D.g.position.set(.1,.2,0);D.g.rotation.y=Math.PI/2;D.l[0].rotation.x=D.l[1].rotation.x=-1.4;D.k[0].rotation.x=D.k[1].rotation.x=1.4;D.g.scale.setScalar(.9);C.add(D.g);
   addVeh(g,id,[H,C],.28,1.05);S2A.push(t=>{const s=Math.sin(t*7);lg[0].rotation.z=lg[3].rotation.z=s*.4;lg[1].rotation.z=lg[2].rotation.z=-s*.4})}}
 
@@ -330,11 +330,14 @@ function S2traffic(g,id){const L=LAY[id];if(!L||!L.adj)return;const PFf=typeof P
  if(zb.length){const pd=new THREE.InstancedMesh(new THREE.BoxGeometry(.56,.004,.22),(typeof S2mark==='function'?S2mark:x=>x)(new THREE.MeshLambertMaterial({color:0x5c5f66,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3})),zp.length);zp.forEach((mx,i)=>pd.setMatrixAt(i,mx));pd.receiveShadow=true;pd.frustumCulled=false;g.add(pd);
   const m=new THREE.InstancedMesh(new THREE.BoxGeometry(.055,.006,.18),(typeof S2mark==='function'?S2mark:x=>x)(new THREE.MeshBasicMaterial({color:0xfbfaf5,polygonOffset:true,polygonOffsetFactor:-5,polygonOffsetUnits:-5})),zb.length);zb.forEach((mx,i)=>m.setMatrixAt(i,mx));m.frustumCulled=false;g.add(m)}
  const TT=Object.values(L.tl);S2A.push(t=>{TT.forEach(T=>T.poles.forEach(p=>{const st=S2tl(T,t,p.grp);if(p.tl){if(p.st!==st){p.st=st;p.tl.setState(st)}return}for(const c in p.lamps){const mm=S2TLM[c][st===c?1:0];if(p.lamps[c].material!==mm)p.lamps[c].material=mm}}))})}
-// 車輛：前方有行人就停、紅燈停在停止線前（等太久會慢慢通過，避免卡死）
-function S2block(w,t,s){const pp=w.L.pp,A=pp[w.a],B=pp[w.b],len=Math.hypot(B[0]-A[0],B[1]-A[1])||1,rem=(1-w.t)*len;let blk=false;
- const T=w.L.tl&&w.L.tl[w.b];const fr=rem-(w.hl||.24);/* 停車位置以車頭計算：長電車不會停到路口中央 */if(T&&fr>.36&&fr<.7&&T.grp[w.a]!==undefined&&S2tl(T,t,T.grp[w.a])!=='g')blk=true;
- if(!blk&&typeof WK!=='undefined'){const fx=Math.sin(w.h),fz=Math.cos(w.h),reach=.3+.22*(s||1);for(const o of WK){if(o.L!==w.L)continue;const dx=o.x-w.x,dz=o.z-w.z,ah=dx*fx+dz*fz;if(ah>0&&ah<reach&&Math.abs(dx*fz-dz*fx)<.17){blk=true;break}}}
- if(blk){w.blk=(w.blk||0)+DT;if(w.blk>6){w.blk=-1.5;return false}return w.blk>0}w.blk=0;return false}
+// 車輛：紅燈停在停止線前、行人在全車身範圍內就停（[Muse] 不再逾時放行闖紅燈／穿行人）
+function S2block(w,t,s){const pp=w.L.pp,A=pp[w.a],B=pp[w.b],len=Math.hypot(B[0]-A[0],B[1]-A[1])||1,rem=(1-w.t)*len;
+ const T=w.L.tl&&w.L.tl[w.b];const fr=rem-(w.hl||.24);/* 停車位置以車頭計算：長電車不會停到路口中央 */
+ if(T&&fr>.36&&fr<.7&&T.grp[w.a]!==undefined&&S2tl(T,t,T.grp[w.a])!=='g')return true;/* 紅／黃燈一律停等到綠燈（燈號週期 10 秒、非綠燈 6 秒，必會轉綠，不會卡死） */
+ if(typeof WK!=='undefined'){const fx=Math.sin(w.h),fz=Math.cos(w.h),LO=w.LO||0,cx=w.x-fz*LO,cz=w.z+fx*LO,hl=w.hl||.24;
+  /* 禮讓範圍涵蓋全車身：車頭前方 .4 到車尾後方 .05，橫向 <.095（人行道行人距車身中心約 .10，不誤擋；橋上／路口行人會被涵蓋） */
+  for(const o of WK){if(o.L!==w.L)continue;const dx=o.x-cx,dz=o.z-cz,ah=dx*fx+dz*fz;if(ah>-(2*hl+.05)&&ah<.4&&Math.abs(dx*fz-dz*fx)<.095)return true}}
+ return false}
 
 // ---------- 各城市代表性大橋（查理大橋、塞切尼鏈橋、新橋 UFO 橋、理髮師橋、帝國大橋）----------
 // 模型本地 x 軸＝橋的跨距方向，底部 y=0 對齊城市地面；由 S2bridgeFind 在河道上找一處不壓道路／景點標記的位置。
@@ -553,7 +556,7 @@ function S2vehBus(id){const L=S2LIV[id];const g=L?S2vbody(L.bus):null;if(g)g.use
 function S2vehTaxi(id){const L=S2LIV[id]||{},body=L.taxiBody||0x2a2d33,G=new THREE.Group(),bm=S2vmat('taxiB'+body,{color:body,roughness:.4}),gm=(()=>{const m=S2vmat('taxiG',{color:0x26323c,roughness:.2,metalness:.3,emissive:new THREE.Color(0xc8903c),emissiveIntensity:0});if(!m.userData.reg){m.userData.reg=1;S2N.vfac.push(m)}return m})(),wm=S2vmat('wh',{color:0x1e1e1e});
  const ch=new THREE.Mesh(new THREE.BoxGeometry(.24,.05,.1),bm);ch.position.y=.044;G.add(ch);const cab=new THREE.Mesh(new THREE.BoxGeometry(.12,.04,.1),gm);cab.position.set(-.01,.088,0);G.add(cab);const rf=new THREE.Mesh(new THREE.BoxGeometry(.11,.006,.096),bm);rf.position.set(-.01,.109,0);G.add(rf);
  const s=new THREE.Mesh(new THREE.BoxGeometry(.03,.016,.06),S2vmat('taxiS'+L.taxi,{color:L.taxi||0xf2c230,emissive:L.taxi||0xf2c230,emissiveIntensity:.4}));s.position.set(-.01,.12,0);G.add(s);
- [[-.075,1],[.075,1],[-.075,-1],[.075,-1]].forEach(([x,z])=>{const w=new THREE.Mesh(new THREE.CylinderGeometry(.024,.024,.018,10),wm);w.rotation.x=Math.PI/2;w.position.set(x,.024,z*.05);G.add(w)});return G}
+ [[-.075,1],[.075,1],[-.075,-1],[.075,-1]].forEach(([x,z])=>{const w=new THREE.Mesh(new THREE.CylinderGeometry(.024,.024,.018,10),wm);w.rotation.x=Math.PI/2;w.position.set(x,.024,z*.042);G.add(w)});return G}
 
 // ---------- 橋面高度：車輛與行人過橋時沿橋面上下（小拱橋與承載道路的查理大橋） ----------
 const S2LIFT={};

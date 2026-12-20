@@ -2553,10 +2553,10 @@
       group.add(win);
 
       [
-        [-0.062, 0.024, 0.075],
-        [0.062, 0.024, 0.075],
-        [-0.062, 0.024, -0.075],
-        [0.062, 0.024, -0.075],
+        [-0.052, 0.024, 0.075],
+        [0.052, 0.024, 0.075],
+        [-0.052, 0.024, -0.075],
+        [0.052, 0.024, -0.075],
       ].forEach(([wx, wy, wz]) => {
         const wheel = new THREE.Mesh(
           new THREE.CylinderGeometry(0.024, 0.024, 0.018, 8),
@@ -2581,16 +2581,16 @@
       const stripeMat = mats.viennaRed;
       const winMat = _col(0x2a3a4a, { roughness: 0.3 });
 
-      const hull = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.11, 0.42), bodyMat);
+      const hull = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.11, 0.42), bodyMat);
       hull.position.y = 0.075;
       hull.castShadow = true;
       group.add(hull);
 
-      const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.154, 0.024, 0.422), stripeMat);
+      const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.124, 0.024, 0.422), stripeMat);
       stripe.position.y = 0.05;
       group.add(stripe);
 
-      const win = new THREE.Mesh(new THREE.BoxGeometry(0.156, 0.035, 0.34), winMat);
+      const win = new THREE.Mesh(new THREE.BoxGeometry(0.126, 0.035, 0.34), winMat);
       win.position.y = 0.095;
       group.add(win);
 
@@ -2609,16 +2609,16 @@
       const winMat = _col(0x2a3a4a, { roughness: 0.3 });
       const darkMat = mats.horseDark;
 
-      const lower = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.065, 0.48), redMat);
+      const lower = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.065, 0.48), redMat);
       lower.position.y = 0.055;
       lower.castShadow = true;
       group.add(lower);
 
-      const upper = new THREE.Mesh(new THREE.BoxGeometry(0.126, 0.06, 0.47), whiteMat);
+      const upper = new THREE.Mesh(new THREE.BoxGeometry(0.106, 0.06, 0.47), whiteMat);
       upper.position.y = 0.115;
       group.add(upper);
 
-      const glass = new THREE.Mesh(new THREE.BoxGeometry(0.132, 0.032, 0.38), winMat);
+      const glass = new THREE.Mesh(new THREE.BoxGeometry(0.112, 0.032, 0.38), winMat);
       glass.position.y = 0.118;
       group.add(glass);
 
@@ -2649,7 +2649,7 @@
       group.add(coach);
 
       const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.012, 6, 6), trimMat);
-      lamp.position.set(0.058, 0.09, 0.06);
+      lamp.position.set(0.048, 0.09, 0.06);
       group.add(lamp);
 
       const horse = new THREE.Mesh(new THREE.BoxGeometry(0.044, 0.062, 0.11), horseMat);
