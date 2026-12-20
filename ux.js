@@ -34,3 +34,34 @@
  const hint=$('.hint');let seen=false;try{seen=localStorage.getItem('eu_hint')==='1'}catch(e){}
  if(hint){if(seen)hint.classList.add('gone');else{hint.classList.add('toast');const done=()=>{hint.classList.add('gone');try{localStorage.setItem('eu_hint','1')}catch(e){}};setTimeout(done,7000);const cv=$('#c');if(cv)cv.addEventListener('pointerdown',()=>setTimeout(done,1200),{once:true})}}
 })();
+
+// ---------- Muse UI/UX P0（2026-12-20） ----------
+(()=>{const $=s=>document.querySelector(s);
+ // ---------- 6. 行程 badge ----------
+ function updateTripBadge(){const b=$('#trip-badge');if(!b)return;let n=0;try{n=typeof TRIP!=='undefined'&&TRIP&&TRIP.sel?Object.keys(TRIP.sel).length:0}catch(e){}b.textContent=n;b.hidden=!n;const t=$('#m-trip');if(t)t.setAttribute('aria-label',n?('行程，已選 '+n+' 個'):'行程')}
+ window.updateTripBadge=updateTripBadge;updateTripBadge();setInterval(updateTripBadge,1500);
+
+ // ---------- 7. Muse UI/UX P0：toast 回饋 ----------
+ let toastTimer=null;
+ window.euToast=function(msg,action){const t=$('#eu-toast');if(!t)return;t.innerHTML='';const s=document.createElement('span');s.textContent=msg;t.appendChild(s);
+  if(action&&action.label){const b=document.createElement('button');b.type='button';b.textContent=action.label;b.onclick=()=>{t.hidden=true;if(action.fn)action.fn()};t.appendChild(b)}
+  t.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>{t.hidden=true},4200)};
+
+ // ---------- 8. Muse UI/UX P0：彈窗無障礙（dialog/Esc/背景點擊/焦點陷阱與還原） ----------
+ const openModals=new Set();let lastFocus=null;
+ function focusables(m){return [...m.querySelectorAll('button,[href],input,select,textarea,summary,[tabindex]:not([tabindex="-1"])')].filter(e=>!e.disabled&&e.offsetParent!==null)}
+ function enhanceModal(m){if(m.id==='authgate')return;if(!m.hasAttribute('role'))m.setAttribute('role','dialog');m.setAttribute('aria-modal','true');
+  m.querySelectorAll('.ghd .gh,[data-x]').forEach(b=>{if(!b.getAttribute('aria-label'))b.setAttribute('aria-label','關閉')});
+  if(m.dataset.uxBound)return;m.dataset.uxBound='1';
+  m.addEventListener('mousedown',e=>{if(e.target===m)m.classList.remove('open')});
+  m.addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();m.classList.remove('open')}
+   else if(e.key==='Tab'){const f=focusables(m);if(!f.length)return;const first=f[0],last=f[f.length-1];
+    if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus()}
+    else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus()}}})}
+ function scanModals(){document.querySelectorAll('.ckm').forEach(m=>{enhanceModal(m);const open=m.classList.contains('open')&&m.id!=='authgate';
+   if(open&&!openModals.has(m)){openModals.add(m);lastFocus=document.activeElement;const card=m.querySelector('.ckcard');if(card)card.tabIndex=-1;const target=card||focusables(m)[0];if(target)setTimeout(()=>{try{target.focus({preventScroll:true})}catch(e){target.focus()}},60)}
+   else if(!open&&openModals.has(m)){openModals.delete(m);if(lastFocus&&document.contains(lastFocus))try{lastFocus.focus({preventScroll:true})}catch(e){}}})}
+ new MutationObserver(scanModals).observe(document.body,{subtree:true,attributes:true,attributeFilter:['class'],childList:true});scanModals();
+ // Esc 優先關最上層彈窗（capture，避免同時關掉面板）
+ addEventListener('keydown',e=>{if(e.key!=='Escape')return;const ms=[...document.querySelectorAll('.ckm.open')].filter(m=>m.id!=='authgate');if(ms.length){e.stopPropagation();ms[ms.length-1].classList.remove('open')}},true);
+})();

@@ -458,3 +458,88 @@ html[data-theme=ghibli] .tsr input{border:2px solid var(--brn);background-color:
 /* 篩選列延伸到螢幕右緣：.top 右側預留的 60px 只為了第一列的選單按鈕（☰），篩選列不需要讓位 */
 .top .row{margin-right:-60px;padding-right:12px;scroll-padding-right:12px}
 @media (max-width:819px){.top .row{margin-right:-58px}}
+
+/* ==========================================================================
+   Muse UI/UX P0（2026-12-20，branch claude/muse-ui-ux-p0）
+   導覽層級、篩選回饋、景點面板決策優先、搜尋空狀態、無障礙與觸控尺寸。
+   保留吉卜力／精緻雙主題；移除本段與 ux.js 末段即可大致還原。
+   ========================================================================== */
+/* 對比：加深次要文字（兩主題） */
+:root{--mut:#5f6678;--mut-l:#5f6678}
+html[data-theme=ghibli]{--mut:#6d5942;--mut-l:#6d5942}
+/* 觸控目標 ≥44px */
+.chip{min-height:44px;padding:10px 14px}
+.tg{width:44px;height:44px}
+.x{width:44px;height:44px}
+#index .ixc{width:44px;height:44px}
+.sb{min-height:44px}
+.sortb button{min-height:44px;padding:8px 14px}
+.gtabs button{min-height:44px}
+.ops a{display:inline-flex;align-items:center;min-height:44px}
+.ghd .gh{width:44px;height:44px}
+.tpb{min-height:44px;min-width:44px}
+.dock button{position:relative}
+/* 輸入框 16px，避免 iOS 自動放大 */
+input,select,textarea{font-size:16px}
+#q,.tsr input{font-size:16px}
+.ckcard select,.ckcard input[type=text],.ckcard input[type=email]{font-size:16px}
+.sndbox select{font-size:16px}
+/* 行程 badge */
+#trip-badge{position:absolute;top:2px;right:6px;min-width:20px;height:20px;padding:0 5px;border-radius:999px;background:var(--warm,#c8613d);color:#fff;font-size:11px;font-weight:700;line-height:20px;text-align:center;box-shadow:0 1px 4px rgba(0,0,0,.3)}
+html[data-theme=ghibli] #trip-badge{background:#c9553f}
+/* 篩選摘要 */
+#fsum{display:none;align-items:center;gap:10px;width:max-content;max-width:calc(100vw - 24px);margin:2px 0 4px;padding:6px 8px 6px 14px;border-radius:999px;background:var(--glass2);border:1px solid rgba(255,255,255,.7);box-shadow:var(--sh1);color:var(--ink);font-size:13.5px;font-weight:600;pointer-events:auto;-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur)}
+#fsum.show{display:inline-flex}
+#fsum button{min-height:36px;border:0;border-radius:999px;background:var(--acc-t);color:var(--acc-d);font:inherit;font-size:13px;font-weight:700;padding:6px 12px;cursor:pointer}
+html[data-theme=ghibli] #fsum{background:var(--paper),var(--solid);border:1.5px solid rgba(107,86,65,.55)}
+/* 手機：未選城市且清單未開時收起類型列，減少頂部堆疊 */
+@media (max-width:819px){
+  body:not([data-city=""] ) #tr{display:flex}
+  body[data-city=""]:not(.index-open) #tr{display:none}
+  .dock button{height:56px}
+}
+/* 排序 segmented */
+.sortb{gap:4px;padding:4px;background:var(--sunk);border-radius:12px;width:max-content;max-width:100%}
+.sortb button{border:0;background:transparent;border-radius:9px;color:var(--ink2);font-weight:600}
+.sortb button.on{background:var(--solid);color:var(--ink);box-shadow:var(--sh1)}
+html[data-theme=ghibli] .sortb button.on{background:var(--acc);color:#fffaf0}
+.rcount{font-size:13px;color:var(--mut);font-weight:600;margin:4px 2px 2px}
+/* 空狀態 */
+.empty{padding:22px 16px;text-align:center;color:var(--ink2);background:var(--solid);border:1.5px dashed var(--line2);border-radius:var(--r);margin:10px 0}
+.empty p{margin:4px 0 10px;font-weight:600;color:var(--ink)}
+.empty .empty-sub{font-weight:500;color:var(--mut);font-size:13.5px}
+.empty .sugg{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:8px 0 14px}
+.empty .sugg button{min-height:44px;border:1px solid var(--bd);background:var(--sunk);color:var(--ink);border-radius:999px;padding:8px 16px;font:inherit;font-weight:600;cursor:pointer}
+.empty .gh{flex:none}
+/* 景點面板：決策優先 + sticky 操作列 */
+#panel .ico{max-height:88px}
+.rating-line{margin:2px 0 8px}
+.rtfix{display:inline-block;margin-left:8px;font-size:13px}
+.rtfix summary{cursor:pointer;color:var(--acc-d);font-weight:600;min-height:32px;display:inline-flex;align-items:center}
+.rtfix input{width:88px;padding:8px;border:1px solid var(--bd);border-radius:8px;background:var(--solid);color:var(--ink)}
+.poi-actions{position:sticky;bottom:-18px;display:flex;gap:8px;align-items:stretch;margin:16px -20px -18px;padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px));background:var(--glass2);border-top:1px solid var(--line);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);z-index:2}
+.poi-actions .ckb{margin:0;flex:1.3;min-height:48px}
+.poi-actions .ckb.alt{flex:.8}
+.poi-actions a.map{margin:0;flex:1;min-height:48px;box-sizing:border-box}
+html[data-theme=ghibli] .poi-actions{background:var(--paper),var(--glass2);border-top:1.5px dashed var(--line2)}
+@media (min-width:820px){.poi-actions{bottom:-18px}}
+details.ft summary{cursor:pointer;font-weight:600;min-height:32px;display:inline-flex;align-items:center}
+/* 打卡：星級 radio 按鈕 + 進階摺疊 */
+.fldlab{font-size:14px;color:var(--ink2);font-weight:600}
+.stars{display:flex;gap:2px}
+.stars button{width:48px;height:48px;border:0;background:none;font-size:32px;line-height:1;color:#c9c2b2;cursor:pointer;padding:0;border-radius:12px}
+.stars button.on{color:var(--gold)}
+.stars button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+details.adv{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--sunk)}
+details.adv summary{cursor:pointer;font-weight:700;color:var(--ink2);min-height:36px;display:flex;align-items:center}
+details.adv label{display:block;margin:8px 0}
+details.adv .gh{flex:none;min-height:44px}
+/* toast */
+#eu-toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:60;display:flex;align-items:center;gap:14px;max-width:calc(100vw - 32px);padding:12px 18px;border-radius:999px;background:rgba(29,36,51,.94);color:#fff;font-size:14.5px;font-weight:600;box-shadow:var(--sh3)}
+#eu-toast[hidden]{display:none}
+#eu-toast button{border:0;background:none;color:#ffd98a;font:inherit;font-weight:700;cursor:pointer;min-height:36px;padding:4px 2px}
+@media (min-width:820px){#eu-toast{bottom:28px}}
+/* 更多選單返回列 */
+.backb{font-weight:700;color:var(--acc-d)}
+/* 減少動態：擴及 toast 與操作列 */
+@media (prefers-reduced-motion:reduce){#eu-toast,.poi-actions,.stars button{transition:none}}
