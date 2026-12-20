@@ -322,7 +322,7 @@ function S2traffic(g,id){const L=LAY[id];if(!L||!L.adj)return;const PFf=typeof P
   nb.forEach((a,i)=>{const Q=L.pp[a],len=Math.hypot(Q[0]-P[0],Q[1]-P[1]);const grp=Math.abs(Math.cos(Math.atan2(Q[1]-P[1],Q[0]-P[0])-ax0))>=Math.SQRT1_2?0:1;T.grp[a]=grp;if(len<1.1)return;const ux=(Q[0]-P[0])/len,uz=(Q[1]-P[1])/len,px=-uz,pz=ux,ry=Math.atan2(ux,uz);
    // 斑馬線條紋數依路寬決定，條紋寬＝間距的一半（路變窄後原本固定 5 條、寬 .055 會互相重疊成一整塊白色長方形）
    const zy=PFf?.349:(typeof S2RD3!=='undefined'&&S2RD3?.3445:.335),RS=L.road,aw=RS?RS.asphalt:.56,nz=Math.max(5,Math.round(aw/.112)),sp=aw/nz,sw=sp*.5;D.position.set(P[0]+ux*.46,zy,P[1]+uz*.46);D.rotation.set(0,ry,0);D.scale.set(aw/.56,1,1);D.updateMatrix();zp.push(D.matrix.clone());D.scale.set(sw/.055,1,1);for(let k=0;k<nz;k++){const o=(k-(nz-1)/2)*sp;D.position.set(P[0]+ux*.46+px*o,zy+.003,P[1]+uz*.46+pz*o);D.rotation.set(0,ry,0);D.updateMatrix();zb.push(D.matrix.clone())}D.scale.set(1,1,1);
-   let tla=-1,tlsgn=1;for(const sg of [1,-1]){for(const al of [.62,.8,1.0,1.2])if(al<len-.4){const tx=P[0]+ux*al+px*po*sg,tz=P[1]+uz*al+pz*po*sg;let ed=9;L.E.forEach(e=>{const A=L.pp[e[0]],Bq=L.pp[e[1]],dx=Bq[0]-A[0],dz=Bq[1]-A[1],t=Math.max(0,Math.min(1,((tx-A[0])*dx+(tz-A[1])*dz)/(dx*dx+dz*dz||1)));ed=Math.min(ed,Math.hypot(tx-A[0]-dx*t,tz-A[1]-dz*t))});if(ed>=po+.01&&S2rvd(id,tx,tz)>=.42&&(typeof vehClear!=='function'||vehClear(id,tx,tz,.13))){tla=al;tlsgn=sg;break}}if(tla>=0)break}/* [Muse] 每個進口都找燈桿位置（兩側都試）；燈桿不能落在另一條路、河面或車輛轉彎軌跡上 */
+   let tla=-1,tlsgn=1;for(const sg of [1,-1]){for(const al of [.62,.8,1.0,1.2])if(al<len-.4){const tx=P[0]+ux*al+px*po*sg,tz=P[1]+uz*al+pz*po*sg;let ed=9;L.E.forEach(e=>{if((e[0]===n&&e[1]===a)||(e[0]===a&&e[1]===n))return;/* [Muse] 排除自身路段：燈桿距自身路中心線就是 po，原本 ed<=po 永遠 <po+.01，燈桿從未生成（檢查員讀到 0 根） */const A=L.pp[e[0]],Bq=L.pp[e[1]],dx=Bq[0]-A[0],dz=Bq[1]-A[1],t=Math.max(0,Math.min(1,((tx-A[0])*dx+(tz-A[1])*dz)/(dx*dx+dz*dz||1)));ed=Math.min(ed,Math.hypot(tx-A[0]-dx*t,tz-A[1]-dz*t))});if(ed>=po+.01&&S2rvd(id,tx,tz)>=.42&&(typeof vehClear!=='function'||vehClear(id,tx,tz,.13))){tla=al;tlsgn=sg;break}}if(tla>=0)break}/* [Muse] 每個進口都找燈桿位置（兩側都試）；燈桿不能落在另一條路、河面或車輛轉彎軌跡上 */
    if(tla>=0)(L.tlp||(L.tlp=[])).push([P[0]+ux*tla+px*po*tlsgn,P[1]+uz*tla+pz*po*tlsgn]);if(tla<0){}else if(TLf&&TLf.makeTrafficLight){const tl=TLf.makeTrafficLight();tl.group.scale.setScalar(1.45);// 約 0.5 高，高於行人（0.3）
    tl.group.position.set(P[0]+ux*tla+px*po*tlsgn,.33,P[1]+uz*tla+pz*po*tlsgn);tl.group.rotation.y=ry;g.add(tl.group);T.poles.push({grp,tl})}
    else{const G=new THREE.Group();G.position.set(P[0]+ux*tla+px*po*tlsgn,.33,P[1]+uz*tla+pz*po*tlsgn);G.rotation.y=ry;g.add(G);
@@ -338,8 +338,12 @@ function S2block(w,t,s){const pp=w.L.pp,A=pp[w.a],B=pp[w.b],len=Math.hypot(B[0]-
  const T=w.L.tl&&w.L.tl[w.b];const fr=rem-(w.hl||.24);/* 停車位置以車頭計算：長電車不會停到路口中央 */
  if(T&&fr>.36&&fr<.7&&T.grp[w.a]!==undefined&&S2tl(T,t,T.grp[w.a])!=='g')return true;/* 紅／黃燈一律停等到綠燈（燈號週期 10 秒、非綠燈 6 秒，必會轉綠，不會卡死） */
  if(typeof WK!=='undefined'){const fx=Math.sin(w.h),fz=Math.cos(w.h),LO=w.LO||0,cx=w.x-fz*LO,cz=w.z+fx*LO,hl=w.hl||.24;
-  /* 禮讓範圍涵蓋全車身：車頭前方 .4 到車尾後方 .05，橫向 <.095（人行道行人距車身中心約 .10，不誤擋；橋上／路口行人會被涵蓋） */
-  for(const o of WK){if(o.L!==w.L)continue;const dx=o.x-cx,dz=o.z-cz,ah=dx*fx+dz*fz;if(ah>-(2*hl+.05)&&ah<.4&&Math.abs(dx*fz-dz*fx)<.095)return true}}
+  /* [Muse] 禮讓範圍涵蓋全車身：前方到車頭外 .35、後方到車尾外 .05。
+     單車（off=0）橫向 <.13（R3）；行人橫向 <.095，正在穿越（方向與車輛接近垂直）時放寬到 .13，
+     沿人行道平行行走者距車道中心約 .10，不誤擋 */
+  for(const o of WK){if(o.L!==w.L)continue;const dx=o.x-cx,dz=o.z-cz,ah=dx*fx+dz*fz,lat=Math.abs(dx*fz-dz*fx);
+   const cross=Math.abs(Math.sin(o.h)*fx+Math.cos(o.h)*fz)<.7;
+   if(ah>-(2*hl+.05)&&ah<hl+.35&&lat<(o.off===0||cross?.13:.095))return true}}
  return false}
 
 // ---------- 各城市代表性大橋（查理大橋、塞切尼鏈橋、新橋 UFO 橋、理髮師橋、帝國大橋）----------

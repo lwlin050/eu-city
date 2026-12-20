@@ -1700,7 +1700,7 @@ function S2traffic(g,id){const L=LAY[id];if(!L||!L.adj)return;const PFf=typeof P
   nb.forEach((a,i)=>{const Q=L.pp[a],len=Math.hypot(Q[0]-P[0],Q[1]-P[1]);const grp=Math.abs(Math.cos(Math.atan2(Q[1]-P[1],Q[0]-P[0])-ax0))>=Math.SQRT1_2?0:1;T.grp[a]=grp;if(len<1.1)return;const ux=(Q[0]-P[0])/len,uz=(Q[1]-P[1])/len,px=-uz,pz=ux,ry=Math.atan2(ux,uz);
    // 斑馬線條紋數依路寬決定，條紋寬＝間距的一半（路變窄後原本固定 5 條、寬 .055 會互相重疊成一整塊白色長方形）
    const zy=PFf?.349:(typeof S2RD3!=='undefined'&&S2RD3?.3445:.335),RS=L.road,aw=RS?RS.asphalt:.56,nz=Math.max(5,Math.round(aw/.112)),sp=aw/nz,sw=sp*.5;D.position.set(P[0]+ux*.46,zy,P[1]+uz*.46);D.rotation.set(0,ry,0);D.scale.set(aw/.56,1,1);D.updateMatrix();zp.push(D.matrix.clone());D.scale.set(sw/.055,1,1);for(let k=0;k<nz;k++){const o=(k-(nz-1)/2)*sp;D.position.set(P[0]+ux*.46+px*o,zy+.003,P[1]+uz*.46+pz*o);D.rotation.set(0,ry,0);D.updateMatrix();zb.push(D.matrix.clone())}D.scale.set(1,1,1);
-   let tla=-1,tlsgn=1;for(const sg of [1,-1]){for(const al of [.62,.8,1.0,1.2])if(al<len-.4){const tx=P[0]+ux*al+px*po*sg,tz=P[1]+uz*al+pz*po*sg;let ed=9;L.E.forEach(e=>{const A=L.pp[e[0]],Bq=L.pp[e[1]],dx=Bq[0]-A[0],dz=Bq[1]-A[1],t=Math.max(0,Math.min(1,((tx-A[0])*dx+(tz-A[1])*dz)/(dx*dx+dz*dz||1)));ed=Math.min(ed,Math.hypot(tx-A[0]-dx*t,tz-A[1]-dz*t))});if(ed>=po+.01&&S2rvd(id,tx,tz)>=.42&&(typeof vehClear!=='function'||vehClear(id,tx,tz,.13))){tla=al;tlsgn=sg;break}}if(tla>=0)break}/* [Muse] 每個進口都找燈桿位置（兩側都試）；燈桿不能落在另一條路、河面或車輛轉彎軌跡上 */
+   let tla=-1,tlsgn=1;for(const sg of [1,-1]){for(const al of [.62,.8,1.0,1.2])if(al<len-.4){const tx=P[0]+ux*al+px*po*sg,tz=P[1]+uz*al+pz*po*sg;let ed=9;L.E.forEach(e=>{if((e[0]===n&&e[1]===a)||(e[0]===a&&e[1]===n))return;/* [Muse] 排除自身路段：燈桿距自身路中心線就是 po，原本 ed<=po 永遠 <po+.01，燈桿從未生成（檢查員讀到 0 根） */const A=L.pp[e[0]],Bq=L.pp[e[1]],dx=Bq[0]-A[0],dz=Bq[1]-A[1],t=Math.max(0,Math.min(1,((tx-A[0])*dx+(tz-A[1])*dz)/(dx*dx+dz*dz||1)));ed=Math.min(ed,Math.hypot(tx-A[0]-dx*t,tz-A[1]-dz*t))});if(ed>=po+.01&&S2rvd(id,tx,tz)>=.42&&(typeof vehClear!=='function'||vehClear(id,tx,tz,.13))){tla=al;tlsgn=sg;break}}if(tla>=0)break}/* [Muse] 每個進口都找燈桿位置（兩側都試）；燈桿不能落在另一條路、河面或車輛轉彎軌跡上 */
    if(tla>=0)(L.tlp||(L.tlp=[])).push([P[0]+ux*tla+px*po*tlsgn,P[1]+uz*tla+pz*po*tlsgn]);if(tla<0){}else if(TLf&&TLf.makeTrafficLight){const tl=TLf.makeTrafficLight();tl.group.scale.setScalar(1.45);// 約 0.5 高，高於行人（0.3）
    tl.group.position.set(P[0]+ux*tla+px*po*tlsgn,.33,P[1]+uz*tla+pz*po*tlsgn);tl.group.rotation.y=ry;g.add(tl.group);T.poles.push({grp,tl})}
    else{const G=new THREE.Group();G.position.set(P[0]+ux*tla+px*po*tlsgn,.33,P[1]+uz*tla+pz*po*tlsgn);G.rotation.y=ry;g.add(G);
@@ -1716,8 +1716,12 @@ function S2block(w,t,s){const pp=w.L.pp,A=pp[w.a],B=pp[w.b],len=Math.hypot(B[0]-
  const T=w.L.tl&&w.L.tl[w.b];const fr=rem-(w.hl||.24);/* 停車位置以車頭計算：長電車不會停到路口中央 */
  if(T&&fr>.36&&fr<.7&&T.grp[w.a]!==undefined&&S2tl(T,t,T.grp[w.a])!=='g')return true;/* 紅／黃燈一律停等到綠燈（燈號週期 10 秒、非綠燈 6 秒，必會轉綠，不會卡死） */
  if(typeof WK!=='undefined'){const fx=Math.sin(w.h),fz=Math.cos(w.h),LO=w.LO||0,cx=w.x-fz*LO,cz=w.z+fx*LO,hl=w.hl||.24;
-  /* 禮讓範圍涵蓋全車身：車頭前方 .4 到車尾後方 .05，橫向 <.095（人行道行人距車身中心約 .10，不誤擋；橋上／路口行人會被涵蓋） */
-  for(const o of WK){if(o.L!==w.L)continue;const dx=o.x-cx,dz=o.z-cz,ah=dx*fx+dz*fz;if(ah>-(2*hl+.05)&&ah<.4&&Math.abs(dx*fz-dz*fx)<.095)return true}}
+  /* [Muse] 禮讓範圍涵蓋全車身：前方到車頭外 .35、後方到車尾外 .05。
+     單車（off=0）橫向 <.13（R3）；行人橫向 <.095，正在穿越（方向與車輛接近垂直）時放寬到 .13，
+     沿人行道平行行走者距車道中心約 .10，不誤擋 */
+  for(const o of WK){if(o.L!==w.L)continue;const dx=o.x-cx,dz=o.z-cz,ah=dx*fx+dz*fz,lat=Math.abs(dx*fz-dz*fx);
+   const cross=Math.abs(Math.sin(o.h)*fx+Math.cos(o.h)*fz)<.7;
+   if(ah>-(2*hl+.05)&&ah<hl+.35&&lat<(o.off===0||cross?.13:.095))return true}}
  return false}
 
 // ---------- 各城市代表性大橋（查理大橋、塞切尼鏈橋、新橋 UFO 橋、理髮師橋、帝國大橋）----------
@@ -6075,10 +6079,9 @@ function fitFoot(o,id,cx,cz){const L=LAY[id],rv=RVP[id];if(!L||!rv)return 1;cons
  const p0=o.parent;if(p0)p0.remove(o);const px=o.position.x,pz=o.position.z;o.updateMatrixWorld(true);const bb=new THREE.Box3().setFromObject(o);if(p0)p0.add(o);if(bb.isEmpty())return 1;
  const pts=[];for(const fx of [0,.25,.5,.75,1])for(const fz of [0,.25,.5,.75,1])pts.push([bb.min.x+(bb.max.x-bb.min.x)*fx-px,bb.min.z+(bb.max.z-bb.min.z)*fz-pz]);
  const fitAt=(x,z,s)=>pts.every(q=>ok(x+q[0]*s,z+q[1]*s));
- for(let s=1;s>=.42;s-=.04)if(fitAt(cx,cz,s)){if(s<1)o.scale.multiplyScalar(s);return s}
- /* [Muse] fallback：再縮小＋在附近搜尋空位；絕不未檢查就硬放壓路／河／車道 */
- for(const s of [.42,.36,.3,.24,.18])for(const rr of [0,.15,.3,.45,.6,.8]){const n=rr?16:1;for(let k=0;k<n;k++){const a=k/n*6.283,x=cx+Math.cos(a)*rr,z=cz+Math.sin(a)*rr;if(Math.hypot(x,z)>6.2)continue;if(fitAt(x,z,s)){o.position.x=px+(x-cx);o.position.z=pz+(z-cz);o.scale.multiplyScalar(s);console.warn('[Muse] fitFoot fallback',id,'scale',s,'nudge',rr);return s}}}
- console.warn('[Muse] fitFoot: no clear spot, hiding landmark',id,cx,cz);o.visible=false;o.scale.multiplyScalar(.18);return 0}
+ for(let s=1;s>=.6;s-=.04)if(fitAt(cx,cz,s)){if(s<1)o.scale.multiplyScalar(s);return s}
+ /* [Muse] 地標不得被 fallback 縮到 .6 以下或移位（第五次檢查 Gundel 教訓）：錨點是設計位置，放不下就以 .6 留在原位並警告，交由配置調整 */
+ console.warn('[Muse] fitFoot: no clear spot at >=.6, keeping landmark at anchor scale .6',id,cx,cz);o.scale.multiplyScalar(.6);return .6}
 function model(p,i,c){const G=new THREE.Group(),t=p[1],v=i%4;if(brDup(p))return G;cy(G,.44,.48,.08,12,0xe8d3a0,0,.04,0);const C3=typeof CITY3D!=='undefined'&&CITY3D[c.id];if(C3&&C3[p[2]]){C3[p[2]](G,c);if(t==='r'){cy(G,.016,.016,.62,5,0x5a3a22,.44,.39,-.2);const m=new THREE.Mesh(new THREE.PlaneGeometry(.3,.3),emojiMat(p[3]));m.position.set(.44,.82,-.2);G.add(m);signs.push(m)}else lab(G,p);G.position.y=-.9;G.scale.setScalar(MSC);return G}if(t==='w'){S2kiosk(G,1,0,0).position.y=.08;G.position.y=-.9;G.scale.setScalar(.9);return G}
  if(t==='r'){cy(G,.03,.03,.5,5,0x8a5a35,0,.3,0);const m=new THREE.Mesh(new THREE.PlaneGeometry(1,1),emojiMat(p[3]));m.position.y=.85;G.add(m);signs.push(m);G.position.y=-.9;G.scale.setScalar(.9);return G}
  {const pfG=typeof PFlandmark==='function'?PFlandmark(c,p,i):null;if(pfG)return pfG}const ik=!LMK[p[2]]&&icoOf(p);if(ik){const im=IMG[ik],w=ik==='rest'?1.05:ik==='church'?.95:1.5,h=w*im.h/im.w,m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:TEX[ik],transparent:true,alphaTest:.06,side:THREE.DoubleSide}));m.position.y=.1+h/2;G.add(m);signs.push(m);lab(G,p);G.position.y=-.9;G.scale.setScalar(.9);return G}
@@ -6355,7 +6358,23 @@ function vehBlock(v){const w=v.w,L=w.L,pp=L.pp,R=L.res||(L.res={}),p=vehPos(v),f
  if(!blk){const B=pp[w.b],rem=Math.hypot(B[0]-p[0],B[1]-p[1]);if(rem<clr+.15){const h=R[w.b];if(h&&h!==v){const q=vehPos(h),Bq=pp[w.b];if(Math.hypot(q[0]-Bq[0],q[1]-Bq[1])>h.hl+.38&&h.w.b!==w.b)delete R[w.b];else{blk=true;v.why='node'}}if(!blk)R[w.b]=v}}
  // 等待時讓出身後的路口；被前車擋住且尚未進入路口時，也讓出前方路口（避免互相卡死）
  if(blk){for(const n in R)if(R[n]===v&&+n!==w.b)delete R[n];if(v.why==='car'&&R[w.b]===v){const B=pp[w.b];if(Math.hypot(B[0]-p[0],B[1]-p[1])>v.hl+.3||(v.by&&v.by.w.b===w.b))delete R[w.b]/* 擋路的車也要進同一路口：把通行權讓給它 */}}
+ /* [Muse] 死結解套（不闖紅燈、不硬穿）：互擋逾 2 秒、或被車／路口預約擋逾 7 秒，由讓行者倒退讓出路口。
+    讓行者：電車（分節車輛）優先通行，對方倒退；其餘編號大者倒退。倒退前確認車後淨空，冷卻 18 秒避免反覆。 */
+ if(blk&&!v.rev&&(v.revCd||0)<=0){const o=v.by,mutual=o&&o.by===v;
+  if((mutual&&(v.stopT||0)>2)||(!mutual&&v.why!=='light/ped'&&(v.stopT||0)>7)){
+   const yielder=mutual?((v.mid&&!o.mid)?o:(!v.mid&&o.mid)?v:(v.id>o.id?v:o)):v;
+   if(yielder===v&&(!v.mid||(o&&o.mid))){/* 兩台分節車互擋時編號大者也倒退，避免死角 */const fx2=Math.sin(w.h),fz2=Math.cos(w.h);let clear=true;
+    for(const q of VEHS){if(q===v||q.w.L!==L)continue;const qp=vehPos(q),dx=qp[0]-p[0],dz=qp[1]-p[1],ah=dx*fx2+dz*fz2;
+     if(ah<0&&ah>-(v.hl+q.hl+.55)&&Math.abs(dx*fz2-dz*fx2)<.16){clear=false;break}}
+    if(clear){v.rev=.42;v.revCd=18;for(const n in R)if(R[n]===v)delete R[n]}}}}
  return blk}
+/* [Muse] 倒退讓行：沿原路段緩慢倒退 rev 距離，釋放路口；退到路段起點就接回上一路段（prev），無上一路段則停在起點 */
+function vehReverse(v,dt){const w=v.w,pp=w.L.pp,A=pp[w.a],B=pp[w.b],len=Math.hypot(B[0]-A[0],B[1]-A[1])||1;
+ if(typeof WK!=='undefined'){const p=vehPos(v),fx=Math.sin(w.h),fz=Math.cos(w.h);for(const o of WK){if(o.L!==w.L||!o.x)continue;const dx=o.x-p[0],dz=o.z-p[1],ah=dx*fx+dz*fz;if(ah<0&&ah>-(v.hl+.3)&&Math.abs(dx*fz-dz*fx)<.13)return}}/* 車後有人就先等，不倒退撞人 */
+ const d=Math.min(v.rev,w.sp*.5*dt);v.rev-=d;w.t-=d/len;
+ if(w.t<0){if(w.prev>=0){w.n2=w.b;w.b=w.a;w.a=w.prev;w.prev=-1;const A2=pp[w.a],B2=pp[w.b],l2=Math.hypot(B2[0]-A2[0],B2[1]-A2[1])||1;w.t=Math.max(0,1+w.t*len/l2)}
+  else{w.t=0;v.rev=0}}
+ stepV(w,0);if(v.rev<=0)v.stopT=0}
 function addVeh(g,id,V,sp,sc){const L=LAY[id],pl=L.pz,vadj=L.adj.map((nb,a)=>nb.filter(b=>!pl||segD(pl.x,pl.z,L.pp[a],L.pp[b])>1.65)),w0=mkWV(L,vadj,sp);let w=w0;if(!w)return;for(let tr=0;tr<12;tr++){stepV(w,0);if(!VEHS.some(o=>o.w.L===L&&Math.hypot(o.w.x-w.x,o.w.z-w.z)<1.4))break;w=mkWV(L,vadj,sp)}/* 生成時避開其他車 */const parts=Array.isArray(V)?V:[V];parts.forEach(p=>{p.scale.set(sc,sc,sc*.78);g.add(p)});/* [Muse] 車身寬度縮放 .78：對向會車不再互穿（見 CLAUDE_UI_UX_P0.md 間隙計算） */
  const vr={w,id:VEHN++,LO:L.road?L.road.asphalt*.275:0,hl:.12*sc};w.LO=vr.LO;{const bb=new THREE.Box3();parts.forEach(p=>bb.expandByObject(p));if(!bb.isEmpty()){const z=new THREE.Vector3();bb.getSize(z);vr.hl=Math.max(z.x,z.z)/2}}
  // 分節車輛（電車、雙節公車）：除最前一節外，其餘車廂拆成獨立零件，沿著行駛軌跡各自定位與轉向
@@ -6366,7 +6385,10 @@ function addVeh(g,id,V,sp,sc){const L=LAY[id],pl=L.pz,vadj=L.adj.map((nb,a)=>nb.
  if(typeof S2vehLights==='function'){/* 車燈：最前一節車頭、最後一節車尾 */let VB=null;parts[0].traverse(o=>{if(!VB&&o.userData&&o.userData.secs)VB=o});const bb=new THREE.Box3();
   if(VB){const S=VB.userData.secs,lead=S[S.length-1],last=S.length>1?S[0]:lead;const m0=lead.children[0];if(m0&&m0.geometry&&m0.geometry.parameters){const gp=m0.geometry.parameters,yo=m0.position.y-gp.height/2;const fr=new THREE.Group();fr.position.y=yo;lead.add(fr);const rr=new THREE.Group();rr.position.y=yo;last.add(rr);S2vehLights(fr,rr,gp.width,gp.depth,gp.height,gp.width,/bus|tram/.test(VB.userData.kind||'')?2:1)}}
   else{const P0=parts[0];P0.updateMatrixWorld(true);const sv=P0.scale.x;P0.scale.set(1,1,1);P0.rotation.set(0,0,0);P0.position.set(0,0,0);P0.updateMatrixWorld(true);bb.setFromObject(P0);const wp=new THREE.Vector3().setFromMatrixPosition(P0.matrixWorld);P0.scale.set(sv,sv,sv*.78);if(!bb.isEmpty()){const z=new THREE.Vector3(),c=new THREE.Vector3();bb.getSize(z);bb.getCenter(c);const G2=new THREE.Group();G2.position.set(c.x-wp.x,bb.min.y-wp.y,c.z-wp.z);P0.add(G2);S2vehLights(G2,null,z.x,z.z,z.y)}}}VEHS.push(vr);vr.parts=parts;vr.sl=(JS.length?(JS[0][1]-JS[0][0]):vr.hl*2);parts.forEach(p=>p.userData.skipAudit=1);w.hl=vr.hl;
- live.push(t=>{vr.why='';if(S2block(w,t,sc))vr.why='light/ped';else if(!vehBlock(vr))stepV(w,DT);const LO=L.road?L.road.asphalt*.275:0;// 靠右行駛：偏離道路中線 .275 路寬（[Muse] 原 1/4，對向中心距 .15→.165）
+ live.push(t=>{vr.why='';vr.revCd=Math.max(0,(vr.revCd||0)-DT);
+ if(vr.rev>0){vehReverse(vr,DT);vr.why='yield'}
+ else if(S2block(w,t,sc))vr.why='light/ped';else if(!vehBlock(vr))stepV(w,DT);
+ vr.stopT=vr.why&&vr.why!=='yield'?(vr.stopT||0)+DT:0;const LO=L.road?L.road.asphalt*.275:0;// 靠右行駛：偏離道路中線 .275 路寬（[Muse] 原 1/4，對向中心距 .15→.165）
  parts.forEach((p,j)=>{let q;if(!j)q=[w.x,w.z,w.h];else if(JS[j-1]){const f=trailPt(w,JS[j-1][0]),b=trailPt(w,JS[j-1][1]);q=[(f[0]+b[0])/2,(f[1]+b[1])/2,Math.atan2(f[0]-b[0],f[1]-b[1])]}else q=trailAt(w,.95*sc);const fx=Math.sin(q[2]),fz=Math.cos(q[2]);{const px=q[0]-fz*LO,pz=q[1]+fx*LO;if(typeof S2lift==='function'){const hl=vehHL(p),hF=S2lift(id,px+fx*hl,pz+fz*hl),hB=S2lift(id,px-fx*hl,pz-fz*hl),hC=S2lift(id,px,pz);/* [Claude] 上拱橋：前後輪各貼橋面，車身依坡度俯仰 */p.position.set(px,.34+Math.max((hF+hB)/2,hC-.03),pz);p.rotation.z=Math.atan2(hF-hB,2*hl)}else p.position.set(px,.34,pz)}p.rotation.y=q[2]-Math.PI/2})})}
 function vehHL(p){if(p.userData.hl!==undefined)return p.userData.hl;const r=p.rotation.clone();p.rotation.set(0,0,0);p.updateMatrixWorld(true);const bb=new THREE.Box3(),tb=new THREE.Box3();p.traverse(o=>{if(!o.isMesh||o.userData.skipAudit||!o.geometry||(o.material&&o.material.blending===THREE.AdditiveBlending))return;o.geometry.computeBoundingBox();tb.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld);bb.union(tb)});p.rotation.copy(r);p.updateMatrixWorld(true);return p.userData.hl=bb.isEmpty()?.15:(bb.max.x-bb.min.x+(bb.max.z-bb.min.z)>0?Math.max(bb.max.x-bb.min.x,bb.max.z-bb.min.z):.3)/2*.8}
 function mkSpec(i,off){const Z=mkPerson([0xf1c9a5,0xe0ac82,0xc68863,0x8d5a3c][i%4],[0xe8574a,0x3f7fc0,0xf2b632,0x4fa36a,0x8a5fb0,0xf4f1e8][i%6],[0x2f3a4f,0x3b4a6a,0x6a5a4a][i%3],[0x2a1d14,0x5a3a22,0xc9a050,0x1a1a1a][i%4],i%4,0xc8553d,i%3===1?'skirt':undefined,i%5===0?'straw':null);
@@ -6460,12 +6482,12 @@ const MODC={},FITS2={};
  const items=[];let j=0;P.forEach((p,i)=>{if(p[0]!==id)return;const jj=j++;if(id==='v'&&(p[1]==='s'||p[1]==='m')&&!(CITY3D.v&&CITY3D.v[p[2]])){/* 平台地標（大摩天輪）：之後由平台建立，這裡用固定圓形投影 */const pts=[];for(let k=0;k<12;k++)pts.push([Math.cos(k/12*6.283)*.5,Math.sin(k/12*6.283)*.5]);items.push({p,i,j:jj,pts,r:.5,pri:0});return}const G=model(p,i,c);G.updateMatrixWorld(true);const pts=[],mb=new THREE.Box3();/* 以每個零件自己的地面框取樣（比整體外框準確：圓塔、L 形建築不會被當成大方塊） */const SGS=new Set(signs);G.traverse(o=>{if(!o.isMesh||(o.material&&o.material.visible===false)||SGS.has(o))return;/* 名稱看板、圖示看板浮在空中，不算地面投影 */mb.setFromObject(o);if(mb.isEmpty()||mb.max.y-G.position.y<.12*G.scale.y)return;const x0=mb.min.x-G.position.x,x1=mb.max.x-G.position.x,z0=mb.min.z-G.position.z,z1=mb.max.z-G.position.z;pts.push([x0,z0],[x1,z0],[x0,z1],[x1,z1],[(x0+x1)/2,(z0+z1)/2],[(x0+x1)/2,z0],[(x0+x1)/2,z1],[x0,(z0+z1)/2],[x1,(z0+z1)/2])});{const seen=new Set(),U=[];pts.forEach(q=>{const k=Math.round(q[0]/.05)+','+Math.round(q[1]/.05);if(!seen.has(k)){seen.add(k);U.push(q)}});pts.length=0;U.forEach(q=>pts.push(q))}const r=pts.reduce((m,q)=>Math.max(m,Math.hypot(q[0],q[1])),.1);MODC[i]=G;items.push({p,i,j:jj,pts,r,pri:{s:0,m:1,x:2,r:3,w:4}[p[1]]??5})});
  items.sort((a,b)=>a.pri-b.pri||b.r-a.r);
  const fits=(x,z,it,s)=>{if(Math.hypot(x,z)+it.r*s>5.95)return false;for(const o of occ)if(Math.hypot(o.x-x,o.z-z)<o.r+it.r*s*.85+.04)return false;for(const q of it.pts)if(!isFree(x+q[0]*s,z+q[1]*s))return false;return true};
+ const ANCH={'b:Gundel':{x:2.02,z:-4.88,s:.6}};/* [Muse] 市民公園配置：Gundel 固定在塞切尼溫泉西側原地一帶、正常大小 .6，與溫泉佔地不重疊（原位 .44 會與溫泉重疊、搜尋又會被縮小移走） */
  items.forEach(it=>{const q0=L.po[it.j];let best=null;const SS=[1,.92,.84,.76,.68,.6,.52,.44,.36,.3];
+  const an=ANCH[id+':'+it.p[2]];if(an){best={x:an.x,z:an.z,s:an.s,d:Math.hypot(an.x-q0[0],an.z-q0[1])}}else
   for(const s of SS){if(best&&best.s>=s)break;for(let rr=0;rr<=(s<.4?3.2:2.4);rr+=.12){const n=rr?Math.ceil(rr*6.283/.12):1;let got=null;for(let k=0;k<n;k++){const a=k/n*6.283,x=q0[0]+Math.cos(a)*rr,z=q0[1]+Math.sin(a)*rr;if(fits(x,z,it,s)){got={x,z,s,d:rr};break}}if(got){/* 越近越好；同樣大小時取最近 */if(!best||got.s>best.s||(got.s===best.s&&got.d<best.d))best=got;break}}if(best&&best.s===s)break}
-  if(!best){/* [Muse] fallback：再縮小（.24/.18/.12）＋擴大搜尋半徑到 4.5；仍無空位就隱藏模型，絕不未檢查硬放 */
-   for(const s of [.24,.18,.12]){for(let rr=0;rr<=4.5&&!best;rr+=.12){const n=rr?Math.ceil(rr*6.283/.12):1;for(let k=0;k<n;k++){const a=k/n*6.283,x=q0[0]+Math.cos(a)*rr,z=q0[1]+Math.sin(a)*rr;if(fits(x,z,it,s)){best={x,z,s,d:rr};break}}}if(best)break}
-   if(best)console.warn('[Muse] POI fallback placement',id,it.p[2],'scale',best.s,'dist',best.d.toFixed(2));
-   else{console.warn('[Muse] POI no clear spot, hiding model',id,it.p[2]);best={x:q0[0],z:q0[1],s:.12,d:0,hide:1}}}
+  if(!best){/* [Muse] 放不下時留在原位、縮放下限 .44（原行為），絕不縮小移位到認不出（Gundel 曾被縮 .24 移 2.28 離開市民公園） */
+   console.warn('[Muse] POI no clear spot, keeping at original position scale .44',id,it.p[2]);best={x:q0[0],z:q0[1],s:.44,d:0}}
   L.po[it.j]=[best.x,best.z];FITS2[it.i]=best.s;(L.prad||(L.prad=[]))[it.j]=it.r*best.s;occ.push({x:best.x,z:best.z,r:it.r*best.s});
   // 底座圓盤：縮到不壓到車道／人行道／河面為止，放不下就拿掉
   const G=MODC[it.i];if(G&&best.hide)G.visible=false;if(G&&G.children[0]&&G.children[0].geometry&&G.children[0].geometry.type==='CylinderGeometry'){const D=G.children[0],k=G.scale.x*best.s;let rr=null;for(let r=.48;r>=.2;r-=.04){let ok=true;for(let a=0;a<16&&ok;a++)if(!isFree(best.x+Math.cos(a/16*6.283)*r*k,best.z+Math.sin(a/16*6.283)*r*k))ok=false;if(ok){rr=r;break}}if(rr===null)D.visible=false;else if(rr<.48)D.scale.set(rr/.48,1,rr/.48)}})});
@@ -6518,7 +6540,7 @@ function stepW(w,dt){const A0=w.L.pp[w.a],B0=w.L.pp[w.b],dx0=B0[0]-A0[0],dz0=B0[
  /* [Muse] 跟隨避讓：同向行人／騎乘者追近前方的人時減速到對方速度，較快的騎乘者同時向外側微偏移超車，不再直接穿過 */
  let esp=w.sp,dgT=0;
  if(w.mv&&w.x){for(const o of WK){if(o===w||o.L!==w.L||!o.x)continue;const rx=o.x-w.x,rz=o.z-w.z,ah=rx*ux+rz*uz;if(ah<=-.25||ah>.32)continue;/* ah 為負＝正在超車中，偏移維持到完全通過 */const lat=Math.abs(rx*uz-rz*ux);if(lat>.08)continue;const ohx=Math.sin(o.h),ohz=Math.cos(o.h),hd=ohx*ux+ohz*uz;
-   if(hd<-.5){if(ah<=0)continue;dgT=WK.indexOf(w)%2?.07:-.05;if(ah<.2)esp=Math.min(esp,w.sp*.6);continue}/* 對向相遇：兩人往相反側讓開 */
+   if(hd<-.5){if(ah<=0)continue;dgT=WK.indexOf(w)%2?.09:-.01;if(ah<.2)esp=Math.min(esp,w.sp*.6);continue}/* 對向相遇：兩人往相反側讓開 */
    if(hd<.5)continue;
    if(w.sp>o.sp+.05)dgT=.07;/* 較快者向外側偏移超車 */
    if(ah<=0||lat>.055)continue;/* 已偏移到足夠間隙，不再被前車速度拖住 */
