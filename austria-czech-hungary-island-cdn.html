@@ -1408,7 +1408,7 @@ S2N.glow.push([S2GLOWM,1],[S2BEAMM,.9],[S2HALOM,.6],[S2HHALO,.85],[S2THALO,.75])
 function S2night(n){n=Math.max(0,Math.min(1,n));if(Math.abs(n-S2N.k)<.008)return;S2N.k=n;S2N.mats.forEach(o=>o.m.color.copy(o.d).lerp(o.n,n));S2N.fac.forEach(m=>m.emissiveIntensity=n*1.15);S2N.vfac.forEach(m=>m.emissiveIntensity=n*1.7);/* 車窗比住家窗更亮 */S2N.glow.forEach(([m,a])=>{m.opacity=a*n;m.visible=n>.03})}
 function gasLamp(G,x,z,h){h=h||.55;cy(G,.016,.024,h,6,0x26352e,x,h/2,z);cy(G,.035,.035,.03,6,0x26352e,x,h,z);const L=new THREE.Mesh(new THREE.BoxGeometry(.065,.085,.065),S2LAMP);L.position.set(x,h+.055,z);G.add(L);cn(G,.06,.06,4,0x26352e,x,h+.125,z,Math.PI/4)}
 function umbTable(G,x,z,col){cy(G,.012,.012,.36,5,0x6a5a4a,x,.18,z);const u=cn(G,.2,.08,10,col,x,.4,z);u.castShadow=true;cy(G,.07,.07,.02,12,0xf4efe6,x,.16,z);cy(G,.012,.012,.15,5,0x555555,x,.08,z);[0,2.1,4.2].forEach(a=>bx(G,.06,.09,.06,0x8a5a35,x+Math.cos(a)*.13,.045,z+Math.sin(a)*.13))}
-function sitter(G,i,x,z,ry){const Z=mkPerson(S2SK[i%4],S2SH[(i*3+2)%7],S2PN[i%4],S2HR[(i+1)%4],i%4,0xc8553d,i%3===1?'skirt':undefined,null);Z.g.position.set(x,-.06,z);Z.g.rotation.y=ry;Z.l[0].rotation.x=Z.l[1].rotation.x=-1.45;Z.k[0].rotation.x=Z.k[1].rotation.x=1.45;Z.a[0].rotation.x=Z.a[1].rotation.x=-.7;G.add(Z.g);const o=i*1.7;S2A.push(t=>{Z.hd.rotation.y=Math.sin(t*.6+o)*.35;Z.a[0].rotation.x=-.7+Math.max(0,Math.sin(t*.9+o))*.5});return Z}
+function sitter(G,i,x,z,ry,id){const Z=mkPerson(S2SK[i%4],S2SH[(i*3+2)%7],S2PN[i%4],S2HR[(i+1)%4],i%4,0xc8553d,i%3===1?'skirt':undefined,null);Z.g.position.set(x,-.06,z);Z.g.rotation.y=ry;Z.l[0].rotation.x=Z.l[1].rotation.x=-1.45;Z.k[0].rotation.x=Z.k[1].rotation.x=1.45;Z.a[0].rotation.x=Z.a[1].rotation.x=-.7;G.add(Z.g);if(id&&typeof wearReg==='function')wearReg(Z,id);/* [Muse] 露天座客人依天氣換裝 */const o=i*1.7;S2A.push(t=>{Z.hd.rotation.y=Math.sin(t*.6+o)*.35;Z.a[0].rotation.x=-.7+Math.max(0,Math.sin(t*.9+o))*.5});return Z}
 
 // ---------- 新藝術風格綠色公廁亭（四幅畫共同元素） ----------
 function S2kiosk(G,s,x,z){const K=new THREE.Group();K.position.set(x||0,0,z||0);K.scale.setScalar(s||1);G.add(K);const gr=0x3e7a5c;
@@ -1478,7 +1478,9 @@ function S2boat(g,id,route,off,j){const B=new THREE.Group();g.add(B);(S2G.boats|
  B.traverse(o=>{o.castShadow=false});B.scale.setScalar(.5/* 渡船縮小：從橋下穿過 */*1);
  const n=route.length,L=[0];for(let i=1;i<n;i++)L.push(L[i-1]+Math.hypot(route[i][0]-route[i-1][0],route[i][1]-route[i-1][1]));const T=L[n-1],sp=.22,per=2*(T/sp+3);let hd=null;
  S2A.push(t=>{let u=((t+off*per+j*7)%per)/per*2,dir=1;if(u>1){u=2-u;dir=-1}const tw=T/sp/(T/sp+3),f=Math.max(0,Math.min(1,(u-(1-tw)/2)/tw)),e=f*f*(3-2*f),s=e*T;let i=1;while(i<n-1&&L[i]<s)i++;const a=route[i-1],b=route[i],k=(s-L[i-1])/((L[i]-L[i-1])||1);
-  B.position.set(a[0]+(b[0]-a[0])*k,.33,a[1]+(b[1]-a[1])*k);const want=Math.atan2(-(b[1]-a[1])*dir,(b[0]-a[0])*dir);if(hd===null)hd=want;let dd=want-hd;while(dd>Math.PI)dd-=6.283;while(dd<-Math.PI)dd+=6.283;hd+=dd*.04;B.rotation.y=hd;B.position.y=.33+Math.sin(t*1.7+j)*.006})}
+  /* [Muse] 靠右分道：船寬 .205×.5≈.103（半寬 .051），航道偏移 ±.08 → 對向中心距 .16、淨空約 .057；外緣 .131 < 河面半寬 .27，不撞岸。偏移以 tanh(sin) 平滑，靠岸停靠時回到中心線不跳動 */
+  const segl=Math.hypot(b[0]-a[0],b[1]-a[1])||1,ls=dir*.08*Math.tanh(3*Math.sin(Math.PI*f));
+  B.position.set(a[0]+(b[0]-a[0])*k-(b[1]-a[1])/segl*ls,.33,a[1]+(b[1]-a[1])*k+(b[0]-a[0])/segl*ls);const want=Math.atan2(-(b[1]-a[1])*dir,(b[0]-a[0])*dir);if(hd===null)hd=want;let dd=want-hd;while(dd>Math.PI)dd-=6.283;while(dd<-Math.PI)dd+=6.283;hd+=dd*.04;B.rotation.y=hd;B.position.y=.33+Math.sin(t*1.7+j)*.006})}
 
 // ---------- 各城電車塗裝 ----------
 const S2TR={p:{lo:0xc8312c,band:0xf1e6c8,top:0xc8312c,roof:0xe9e0cc},v:{lo:0xd0242a,band:0xf4efe2,top:0xd0242a,roof:0xf4efe2},b:{lo:0xf2c230,band:0xf7f1dc,top:0xf2c230,roof:0x9a9a96},k:{lo:0xc8322e,band:0xf1e6c8,top:0xf1e6c8,roof:0xc8322e}};
@@ -1578,28 +1580,28 @@ function S2vig(g,id,vg,rn){const V=new THREE.Group();(S2G.vgw||(S2G.vgw={}))[id]
   bx(V,.8,.5,.36,0xe6c48a,0,.25,-.42);gab(V,.42,.24,.84,0,0,.5,-.42,Math.PI/2,M(0xb84a32));bx(V,.05,.16,.05,0x9a5a44,.25,.72,-.45);
   for(let i=0;i<3;i++){lit(-.24+i*.24,.18,-.236,.13,.17);bx(V,.15,.02,.01,0xf4efe6,-.24+i*.24,.28,-.235);lit(-.24+i*.24,.38,-.236,.1,.11)}
   sign2(V,'U Zlatého Tygra','#3a2a1e','#e8c060',.56,.07,0,.29,-.232,0);beam(V,[.38,.42,-.24],[.38,.42,-.12],.01,0x2c2c2c);const ln=new THREE.Mesh(new THREE.BoxGeometry(.06,.08,.06),S2LAMP);ln.position.set(.38,.36,-.12);V.add(ln);
-  {const C=SEAT(-.1,.2);umbTable(C,-.32,.18,0xf3ead0);umbTable(C,.22,.25,0xc8553d);sitter(C,0,-.45,.24,1.2);sitter(C,1,-.2,.1,-1.6);sitter(C,2,.35,.3,-1.9)}gasLamp(V,-.7,.45);S2kiosk(V,.75,.66,.48)}
+  {const C=SEAT(-.1,.2);umbTable(C,-.32,.18,0xf3ead0);umbTable(C,.22,.25,0xc8553d);sitter(C,0,-.45,.24,1.2,id);sitter(C,1,-.2,.1,-1.6,id);sitter(C,2,.35,.3,-1.9,id)}gasLamp(V,-.7,.45);S2kiosk(V,.75,.66,.48)}
  else if(id==='v'){// 維也納：條紋遮陽篷咖啡館、廣告柱、地鐵亭、街頭小提琴手
   bx(V,.6,.52,.36,0xf1e3c6,-.25,.26,-.44);gab(V,.4,.18,.64,0,-.25,.52,-.44,Math.PI/2,M(0x6f7f80));for(let i=0;i<3;i++)lit(-.43+i*.18,.16,-.258,.12,.18);
   const aw=new THREE.Mesh(new THREE.PlaneGeometry(.62,.22),stripeMat('#c8322e','#fbf6ec'));aw.position.set(-.25,.33,-.18);aw.rotation.x=-1.05;V.add(aw);sign2(V,'CAFÉ','#f4ead8','#5a3a22',.3,.07,-.25,.45,-.257,0);
-  {const C=SEAT(-.3,.06);[[-.45,.02],[-.12,.06]].forEach((p,i)=>{cy(C,.06,.06,.015,12,0xf8f4ea,p[0],.15,p[1]);cy(C,.008,.008,.15,5,0x333333,p[0],.075,p[1]);sitter(C,i+3,p[0]-.1,p[1]+.06,1.3)})}
+  {const C=SEAT(-.3,.06);[[-.45,.02],[-.12,.06]].forEach((p,i)=>{cy(C,.06,.06,.015,12,0xf8f4ea,p[0],.15,p[1]);cy(C,.008,.008,.15,5,0x333333,p[0],.075,p[1]);sitter(C,i+3,p[0]-.1,p[1]+.06,1.3,id)})}
   cy(V,.075,.075,.32,14,0,.08,.16,.38).material=new THREE.MeshStandardMaterial({map:s2tex('litfass',64,64,(x,w,h)=>{const c=['#c8553d','#f2c230','#3f6fb0','#f4efe2','#4fa36a','#8a5fb0'];for(let i=0;i<6;i++){x.fillStyle=c[i];x.fillRect((i%3)*22,Math.floor(i/3)*32,22,32)}x.fillStyle='#222';x.font='bold 9px serif';x.fillText('OPER',4,20);x.fillText('KONZERT',24,52)}),roughness:.8});
   DM(V,.085,0x3e7a5c,.08,.32,.38);cn(V,.02,.06,6,0x3e7a5c,.08,.42,.38);
   const U=new THREE.Group();U.position.set(.5,0,-.2);V.add(U);bx(U,.42,.3,.3,0x3e7a5c,0,.15,0);bx(U,.38,.24,.31,0xf4f1e8,0,.15,0);bx(U,.44,.03,.32,0x3e7a5c,0,.315,0);const dm=DM(U,.2,0x4a8a68,0,.32,0);dm.scale.set(1.1,.45,.8);
   for(let i=0;i<5;i++){const s=new THREE.Mesh(new THREE.SphereGeometry(.018,8,6),M(0xe0b040));s.position.set(-.16+i*.08,.27,.157);U.add(s)}bx(U,.1,.18,.01,0x3e7a5c,0,.09,.157);
   cy(U,.008,.008,.42,5,0x333333,.26,.21,.18);sign2(U,'U','#1f5aa8','#ffffff',.09,.09,.26,.45,.18,0);
-  const B=mkBusker('violin');B.G.position.set(.05,.03,.05);B.G.rotation.y=.4;V.add(B.G);S2A.push(t=>B.upd(t));gasLamp(V,.74,.3);S2kiosk(V,.7,-.72,.35)}
+  const B=mkBusker('violin');B.G.position.set(.05,.03,.05);B.G.rotation.y=.4;V.add(B.G);if(typeof wearReg==='function')wearReg(B.Z,id);S2A.push(t=>B.upd(t));gasLamp(V,.74,.3);S2kiosk(V,.7,-.72,.35)}
  else if(id==='b'){// 布達佩斯：匈牙利小酒館 csárda、紅椒串、串燈
   bx(V,.7,.34,.38,0xf4ead8,0,.17,-.44);gab(V,.44,.36,.76,0,0,.34,-.44,Math.PI/2,M(0x6a4a32));[-.34,0,.34].forEach(x=>bx(V,.03,.34,.01,0x5a3a22,x,.17,-.248));bx(V,.7,.025,.01,0x5a3a22,0,.3,-.248);
   lit(-.17,.17,-.247,.12,.14);lit(.17,.17,-.247,.12,.14);bx(V,.1,.2,.01,0x4a2a1a,0,.1,-.246);sign2(V,'csárda','#5a3a22','#f4e2b0',.36,.08,0,.42,-.21,0);
   for(let s=0;s<6;s++)for(let i=0;i<5;i++){const p=new THREE.Mesh(new THREE.ConeGeometry(.014,.045,5),M(0xc0281e));p.position.set(-.3+s*.12,.31-i*.045,-.23);p.rotation.x=Math.PI;V.add(p)}
   const lp=[];for(let i=0;i<=10;i++){const f=i/10,x=-.35+f*1.0,z=-.22+f*.62,y=.42-Math.sin(f*Math.PI)*.12;lp.push([x,y,z])}lp.forEach(p=>{const b=new THREE.Mesh(new THREE.SphereGeometry(.014,6,5),S2LAMP);b.position.set(p[0],p[1],p[2]);V.add(b)});for(let i=1;i<lp.length;i++)beam(V,lp[i-1],lp[i],.002,0x333333);cy(V,.01,.01,.44,5,0x5a3a22,.65,.22,.4);
-  {const C=SEAT(-.05,.11);[[-.3,.1],[.2,.12]].forEach((p,i)=>{bx(C,.3,.02,.14,0x8a5a35,p[0],.15,p[1]);[-1,1].forEach(s=>bx(C,.3,.02,.05,0x7a4a2a,p[0],.09,p[1]+s*.13));sitter(C,i*2+5,p[0]-.08,p[1]-.13,0);sitter(C,i*2+6,p[0]+.08,p[1]+.13,Math.PI)})}
+  {const C=SEAT(-.05,.11);[[-.3,.1],[.2,.12]].forEach((p,i)=>{bx(C,.3,.02,.14,0x8a5a35,p[0],.15,p[1]);[-1,1].forEach(s=>bx(C,.3,.02,.05,0x7a4a2a,p[0],.09,p[1]+s*.13));sitter(C,i*2+5,p[0]-.08,p[1]-.13,0,id);sitter(C,i*2+6,p[0]+.08,p[1]+.13,Math.PI,id)})}
   gasLamp(V,-.72,.35);S2kiosk(V,.72,.7,-.3)}
  else if(id==='k'){// 布拉提斯拉瓦：葡萄酒館 Vináreň、爬藤、酒桶桌、葡萄園
   bx(V,.74,.5,.36,0xf2e2b0,.1,.25,-.44);gab(V,.42,.22,.78,0,.1,.5,-.44,Math.PI/2,M(0xc1503a));for(let i=0;i<3;i++){lit(-.12+i*.22,.17,-.258,.12,.17);lit(-.12+i*.22,.38,-.258,.09,.1)}
   sign2(V,'VINÁREŇ','#f4ecd8','#5a3a22',.4,.08,.1,.29,-.255,0);const vn=[];for(let i=0;i<70;i++){const a=(.5+i*.7548777)%1,b=(.5+i*.5698403)%1;vn.push({x:-.26+a*.74,y:.04+b*.44,z:-.255,sx:1,sy:1,sz:.5,col:[0x6a9a3a,0x8aaa40,0xd0a030,0x5a8a34][i%4]})}inst(V,new THREE.SphereGeometry(.035,6,5),new THREE.MeshStandardMaterial({color:0xffffff,roughness:.9}),vn.filter(v=>!(v.y>.1&&v.y<.24&&Math.abs(((v.x-.1+.22)%.22+.22)%.22-.11)<.07)));
-  {const C=SEAT(.07,.13);[[-.3,.12],[.1,.2],[.42,.06]].forEach((p,i)=>{cy(C,.07,.07,.17,12,0x8a5a32,p[0],.085,p[1]);[.03,.14].forEach(y=>{const r=new THREE.Mesh(new THREE.TorusGeometry(.071,.006,4,14),M(0x3a3a3a));r.rotation.x=Math.PI/2;r.position.set(p[0],y,p[1]);C.add(r)});const c=new THREE.Mesh(new THREE.BoxGeometry(.025,.035,.025),S2LAMP);c.position.set(p[0],.19,p[1]);C.add(c);if(i<2)sitter(C,i+8,p[0]+.12,p[1]+.05,-1.6)})}
+  {const C=SEAT(.07,.13);[[-.3,.12],[.1,.2],[.42,.06]].forEach((p,i)=>{cy(C,.07,.07,.17,12,0x8a5a32,p[0],.085,p[1]);[.03,.14].forEach(y=>{const r=new THREE.Mesh(new THREE.TorusGeometry(.071,.006,4,14),M(0x3a3a3a));r.rotation.x=Math.PI/2;r.position.set(p[0],y,p[1]);C.add(r)});const c=new THREE.Mesh(new THREE.BoxGeometry(.025,.035,.025),S2LAMP);c.position.set(p[0],.19,p[1]);C.add(c);if(i<2)sitter(C,i+8,p[0]+.12,p[1]+.05,-1.6,id)})}
   const vy=[];for(let r=0;r<4;r++)for(let i=0;i<7;i++)vy.push({x:-.85+i*.07,y:.05,z:-.55+r*.14,sx:1,sy:1,sz:1,col:r%2?0x6a8a3a:0x9a9a3a});inst(V,new THREE.SphereGeometry(.04,6,5),new THREE.MeshStandardMaterial({color:0xffffff,roughness:.9}),vy);
   gasLamp(V,.74,.3);S2kiosk(V,.7,-.62,.5)}
  V.traverse(o=>{if(o.isMesh)o.castShadow=true})}
@@ -1612,7 +1614,7 @@ function S2walk(g,id,k){const n=id==='k'?4:2,cols=[0x23324a,0x1d1d1d,0x8a2f2a,0x
  if(id==='v'&&!(typeof V3ON!=='undefined'&&V3ON)){const H=new THREE.Group(),br=0x6a4028;const bd=new THREE.Mesh(new THREE.CylinderGeometry(.06,.065,.26,8),M(br));bd.rotation.z=Math.PI/2;bd.position.y=.24;H.add(bd);const nk=new THREE.Mesh(new THREE.CylinderGeometry(.03,.045,.16,6),M(br));nk.position.set(.14,.31,0);nk.rotation.z=-.6;H.add(nk);
   const hd=new THREE.Mesh(new THREE.BoxGeometry(.11,.05,.05),M(br));hd.position.set(.21,.37,0);hd.rotation.z=-.4;H.add(hd);const lg=[];[[.1,.04],[.1,-.04],[-.1,.04],[-.1,-.04]].forEach(p=>{const L=new THREE.Group();L.position.set(p[0],.2,p[1]);const m=new THREE.Mesh(new THREE.CylinderGeometry(.015,.012,.2,5),M(0x3a2414));m.position.y=-.1;L.add(m);H.add(L);lg.push(L)});
   const C=new THREE.Group();bx(C,.3,.12,.2,0x1d1d1d,0,.2,0);bx(C,.14,.1,.2,0x1d1d1d,-.08,.31,0).material=GLS;[[.1,.07],[-.1,.1]].forEach(q=>[-1,1].forEach(s=>{const w=new THREE.Mesh(new THREE.TorusGeometry(q[1],.008,4,12),M(0x6a1a1a));w.position.set(q[0],q[1],s*.09);C.add(w)}));beam(C,[.15,.2,.06],[.42,.22,.06],.006,0x3a2414);beam(C,[.15,.2,-.06],[.42,.22,-.06],.006,0x3a2414);
-  const D=mkPerson(S2SK[0],0x1d1d1d,0x1d1d1d,S2HR[3],0,0x1d1d1d,undefined,'dome');D.g.position.set(.1,.2,0);D.g.rotation.y=Math.PI/2;D.l[0].rotation.x=D.l[1].rotation.x=-1.4;D.k[0].rotation.x=D.k[1].rotation.x=1.4;D.g.scale.setScalar(.9);C.add(D.g);
+  const D=mkPerson(S2SK[0],0x1d1d1d,0x1d1d1d,S2HR[3],0,0x1d1d1d,undefined,'dome');D.g.position.set(.1,.2,0);D.g.rotation.y=Math.PI/2;D.l[0].rotation.x=D.l[1].rotation.x=-1.4;D.k[0].rotation.x=D.k[1].rotation.x=1.4;D.g.scale.setScalar(.9);C.add(D.g);if(typeof wearReg==='function')wearReg(D,id,1);/* [Muse] 馬車車夫雨天穿雨衣、冷天大衣 */
   addVeh(g,id,[H,C],.28,1.05);S2A.push(t=>{const s=Math.sin(t*7);lg[0].rotation.z=lg[3].rotation.z=s*.4;lg[1].rotation.z=lg[2].rotation.z=-s*.4})}}
 
 // ---------- 水彩畫風後製（墨線＋水彩暈染＋紙紋），取代卡通式的直接繪製 ----------
@@ -1694,17 +1696,18 @@ function S2tl(T,t,grp){const c=(t+T.off)%10;if(grp===0)return c<4?'g':c<5?'y':'r
 function S2rvd(id,x,z){const rv=typeof RVP!=='undefined'&&RVP[id];if(!rv)return 9;let m=9;for(let i=0;i<rv.length-1;i++){const a=rv[i],b=rv[i+1],dx=b.x-a.x,dz=b.z-a.z,t=Math.max(0,Math.min(1,((x-a.x)*dx+(z-a.z)*dz)/(dx*dx+dz*dz||1)));m=Math.min(m,Math.hypot(x-a.x-dx*t,z-a.z-dz*t))}return m}
 function S2traffic(g,id){const L=LAY[id];if(!L||!L.adj)return;const PFf=typeof PF==='function'?PF(id):null,VPt=typeof PFon==='function'&&PFon('v')?PF('v'):null,TLf=PFf||VPt,po=L.road&&L.road.sidewalk?L.road.asphalt/2+L.road.sidewalk+.03/* 紅綠燈立在人行道外側：不擋行人也不擋車 */:.36;L.tl={};const zb=[],zp=[],D=new THREE.Object3D(),poles=[];
  L.adj.forEach((nb,n)=>{if(nb.length<3)return;const P=L.pp[n],T={off:Math.random()*10,grp:{},poles:[]};L.tl[n]=T;
-  nb.forEach((a,i)=>{T.grp[a]=i%2;const Q=L.pp[a],len=Math.hypot(Q[0]-P[0],Q[1]-P[1]);if(len<1.1)return;const ux=(Q[0]-P[0])/len,uz=(Q[1]-P[1])/len,px=-uz,pz=ux,ry=Math.atan2(ux,uz);
+  const Q0=L.pp[nb[0]],ax0=Math.atan2(Q0[1]-P[1],Q0[0]-P[0]);/* [Muse] 相位依幾何軸向：與主軸接近平行（含對向）同相位，接近垂直交替，不再依鄰居編號奇偶 */
+  nb.forEach((a,i)=>{const Q=L.pp[a],len=Math.hypot(Q[0]-P[0],Q[1]-P[1]);const grp=Math.abs(Math.cos(Math.atan2(Q[1]-P[1],Q[0]-P[0])-ax0))>=Math.SQRT1_2?0:1;T.grp[a]=grp;if(len<1.1)return;const ux=(Q[0]-P[0])/len,uz=(Q[1]-P[1])/len,px=-uz,pz=ux,ry=Math.atan2(ux,uz);
    // 斑馬線條紋數依路寬決定，條紋寬＝間距的一半（路變窄後原本固定 5 條、寬 .055 會互相重疊成一整塊白色長方形）
    const zy=PFf?.349:(typeof S2RD3!=='undefined'&&S2RD3?.3445:.335),RS=L.road,aw=RS?RS.asphalt:.56,nz=Math.max(5,Math.round(aw/.112)),sp=aw/nz,sw=sp*.5;D.position.set(P[0]+ux*.46,zy,P[1]+uz*.46);D.rotation.set(0,ry,0);D.scale.set(aw/.56,1,1);D.updateMatrix();zp.push(D.matrix.clone());D.scale.set(sw/.055,1,1);for(let k=0;k<nz;k++){const o=(k-(nz-1)/2)*sp;D.position.set(P[0]+ux*.46+px*o,zy+.003,P[1]+uz*.46+pz*o);D.rotation.set(0,ry,0);D.updateMatrix();zb.push(D.matrix.clone())}D.scale.set(1,1,1);
-   let tla=-1;if(i<2)for(const al of [.62,.8,1.0])if(al<len-.4){const tx=P[0]+ux*al+px*po,tz=P[1]+uz*al+pz*po;let ed=9;L.E.forEach(e=>{const A=L.pp[e[0]],Bq=L.pp[e[1]],dx=Bq[0]-A[0],dz=Bq[1]-A[1],t=Math.max(0,Math.min(1,((tx-A[0])*dx+(tz-A[1])*dz)/(dx*dx+dz*dz||1)));ed=Math.min(ed,Math.hypot(tx-A[0]-dx*t,tz-A[1]-dz*t))});if(ed>=po+.01&&S2rvd(id,tx,tz)>=.42&&(typeof vehClear!=='function'||vehClear(id,tx,tz,.13))){tla=al;break}}/* 燈桿不能落在另一條路、河面或車輛轉彎的軌跡上；找不到位置就不放 */
-   if(i<2&&tla>=0)(L.tlp||(L.tlp=[])).push([P[0]+ux*tla+px*po,P[1]+uz*tla+pz*po]);if(i<2&&tla<0){}else if(i<2&&TLf&&TLf.makeTrafficLight){const tl=TLf.makeTrafficLight();tl.group.scale.setScalar(1.45);// 約 0.5 高，高於行人（0.3）
-   tl.group.position.set(P[0]+ux*tla+px*po,.33,P[1]+uz*tla+pz*po);tl.group.rotation.y=ry;g.add(tl.group);T.poles.push({grp:i%2,tl})}
-   else if(i<2){const G=new THREE.Group();G.position.set(P[0]+ux*tla+px*po,.33,P[1]+uz*tla+pz*po);G.rotation.y=ry;g.add(G);
+   let tla=-1,tlsgn=1;for(const sg of [1,-1]){for(const al of [.62,.8,1.0,1.2])if(al<len-.4){const tx=P[0]+ux*al+px*po*sg,tz=P[1]+uz*al+pz*po*sg;let ed=9;L.E.forEach(e=>{const A=L.pp[e[0]],Bq=L.pp[e[1]],dx=Bq[0]-A[0],dz=Bq[1]-A[1],t=Math.max(0,Math.min(1,((tx-A[0])*dx+(tz-A[1])*dz)/(dx*dx+dz*dz||1)));ed=Math.min(ed,Math.hypot(tx-A[0]-dx*t,tz-A[1]-dz*t))});if(ed>=po+.01&&S2rvd(id,tx,tz)>=.42&&(typeof vehClear!=='function'||vehClear(id,tx,tz,.13))){tla=al;tlsgn=sg;break}}if(tla>=0)break}/* [Muse] 每個進口都找燈桿位置（兩側都試）；燈桿不能落在另一條路、河面或車輛轉彎軌跡上 */
+   if(tla>=0)(L.tlp||(L.tlp=[])).push([P[0]+ux*tla+px*po*tlsgn,P[1]+uz*tla+pz*po*tlsgn]);if(tla<0){}else if(TLf&&TLf.makeTrafficLight){const tl=TLf.makeTrafficLight();tl.group.scale.setScalar(1.45);// 約 0.5 高，高於行人（0.3）
+   tl.group.position.set(P[0]+ux*tla+px*po*tlsgn,.33,P[1]+uz*tla+pz*po*tlsgn);tl.group.rotation.y=ry;g.add(tl.group);T.poles.push({grp,tl})}
+   else{const G=new THREE.Group();G.position.set(P[0]+ux*tla+px*po*tlsgn,.33,P[1]+uz*tla+pz*po*tlsgn);G.rotation.y=ry;g.add(G);
     const pm=M(0x2b2b30),pole=new THREE.Mesh(new THREE.CylinderGeometry(.011,.014,.44,6),pm);pole.position.y=.22;G.add(pole);
     const hs=new THREE.Mesh(new THREE.BoxGeometry(.06,.17,.045),pm);hs.position.y=.5;G.add(hs);const lamps={};
     [['r',.555],['y',.5],['g',.445]].forEach(([c,y])=>{const m=new THREE.Mesh(new THREE.SphereGeometry(.018,8,6),S2TLM[c][0]);m.position.set(0,y,.024);m.userData.v3skip=1;G.add(m);lamps[c]=m});
-    T.poles.push({grp:i%2,lamps})}})});
+    T.poles.push({grp,lamps})}})});
  if(zb.length){const pd=new THREE.InstancedMesh(new THREE.BoxGeometry(.56,.004,.22),(typeof S2mark==='function'?S2mark:x=>x)(new THREE.MeshLambertMaterial({color:0x5c5f66,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3})),zp.length);zp.forEach((mx,i)=>pd.setMatrixAt(i,mx));pd.receiveShadow=true;pd.frustumCulled=false;g.add(pd);
   const m=new THREE.InstancedMesh(new THREE.BoxGeometry(.055,.006,.18),(typeof S2mark==='function'?S2mark:x=>x)(new THREE.MeshBasicMaterial({color:0xfbfaf5,polygonOffset:true,polygonOffsetFactor:-5,polygonOffsetUnits:-5})),zb.length);zb.forEach((mx,i)=>m.setMatrixAt(i,mx));m.frustumCulled=false;g.add(m)}
  const TT=Object.values(L.tl);S2A.push(t=>{TT.forEach(T=>T.poles.forEach(p=>{const st=S2tl(T,t,p.grp);if(p.tl){if(p.st!==st){p.st=st;p.tl.setState(st)}return}for(const c in p.lamps){const mm=S2TLM[c][st===c?1:0];if(p.lamps[c].material!==mm)p.lamps[c].material=mm}}))})}
@@ -2223,7 +2226,7 @@ function S2skyUpdate(cam,n){if(!S2SKY.g)S2skyInit();if(!S2SKY.g)return;const G=S
     MAP_DATA.river = RVP.v.map((p) => [p.x, p.z]);
     MAP_DATA.parks = (PARK.v || []).map((p) => { const q = prj(p[0], p[1], 'v'); return [q[0], q[1], p[2] * 1.45]; });
     const TY = { s: 'sight', m: 'museum', r: 'restaurant', x: 'transport', w: 'toilet' };
-    MAP_DATA.poi = P.filter((p) => p[0] === 'v').map((p, j) => { const q = L.po[j]; return { name: p[2], type: TY[p[1]], x: q[0], z: q[1] }; });
+    MAP_DATA.poi = P.filter((p) => p[0] === 'v').map((p, j) => { const q = L.po[j]; return { name: p[2], type: TY[p[1]], x: q[0], z: q[1], r: L.prad ? L.prad[j] : undefined }; /* [Muse] 帶入實際模型半徑供樹木避讓 */ });
     const sd = (x, z, a, b) => { const dx = b[0] - a[0], dz = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz || 1))); return Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t); };
     const PZ0 = L.pz0, best = PZ0 ? [PZ0.x, PZ0.z] : null;
     if (PZ0) PLAZA_S = PZ0.R / 1.54; // 廣場位置與大小由主程式 data.js 依淨空預先決定
@@ -4960,7 +4963,7 @@ function S2skyUpdate(cam,n){if(!S2SKY.g)S2skyInit();if(!S2SKY.g)return;const G=S
     });
     let treeCount = 0;
     cand.forEach(([tx, tz], idx) => {
-      // 公園內不必避開景點標記，只避開道路、河流、地標、平台邊緣
+      // [Muse] 公園樹也要避開所有景點（含餐廳、公園等非地標）的實際模型半徑＋.12，不再穿入建築
       if (Math.hypot(tx, tz) > MAX_RADIUS - 0.4) return;
       for (let e = 0; e < MAP_DATA.edges.length; e++) {
         const a = MAP_DATA.nodes[MAP_DATA.edges[e][0]], b = MAP_DATA.nodes[MAP_DATA.edges[e][1]];
@@ -4971,6 +4974,10 @@ function S2skyUpdate(cam,n){if(!S2SKY.g)S2skyInit();if(!S2SKY.g)return;const G=S
         if (distToSegmentSq(tx, tz, a[0], a[1], b[0], b[1]) < 0.5 * 0.5) return;
       }
       if (isInsidePlaza(tx, tz, MAP_DATA)) return;
+      for (let k = 0; k < MAP_DATA.poi.length; k++) {
+        const o = MAP_DATA.poi[k];
+        if (Math.hypot(tx - o.x, tz - o.z) < (o.r || 0.45) + 0.12) return;
+      }
       if (inBridgeZone(tx, tz, 0.12)) return;
       for (let k = 0; k < occupied.length; k++) {
         const o = occupied[k];
@@ -5012,7 +5019,7 @@ function S2skyUpdate(cam,n){if(!S2SKY.g)S2skyInit();if(!S2SKY.g)return;const G=S
       if (Math.hypot(x - MAP_DATA.plaza[0], z - MAP_DATA.plaza[1]) < 1.56 * PLAZA_S + rad) return false;
       if (inBridgeZone(x, z, rad + 0.04)) return false;
       for (let k = 0; k < MAP_DATA.poi.length; k++) {
-        if (Math.hypot(x - MAP_DATA.poi[k].x, z - MAP_DATA.poi[k].z) < 0.26 + rad) return false;
+        if (Math.hypot(x - MAP_DATA.poi[k].x, z - MAP_DATA.poi[k].z) < (MAP_DATA.poi[k].r || 0.26) + rad) return false; /* [Muse] 花圃避開景點實際半徑 */
       }
       for (let k = 0; k < occupied.length; k++) {
         const o = occupied[k];
@@ -6067,7 +6074,11 @@ function fitFoot(o,id,cx,cz){const L=LAY[id],rv=RVP[id];if(!L||!rv)return 1;cons
  const ok=(x,z)=>{if(!window.NOVC&&!vehClear(id,x,z,.125))return false;for(const e of L.E)if(sd(x,z,L.pp[e[0]],L.pp[e[1]])<RW)return false;for(let i=0;i<rv.length-1;i++)if(sd(x,z,[rv[i].x,rv[i].z],[rv[i+1].x,rv[i+1].z])<.3)return false;return true};
  const p0=o.parent;if(p0)p0.remove(o);const px=o.position.x,pz=o.position.z;o.updateMatrixWorld(true);const bb=new THREE.Box3().setFromObject(o);if(p0)p0.add(o);if(bb.isEmpty())return 1;
  const pts=[];for(const fx of [0,.25,.5,.75,1])for(const fz of [0,.25,.5,.75,1])pts.push([bb.min.x+(bb.max.x-bb.min.x)*fx-px,bb.min.z+(bb.max.z-bb.min.z)*fz-pz]);
- for(let s=1;s>=.42;s-=.04){if(pts.every(q=>ok(cx+q[0]*s,cz+q[1]*s))){if(s<1)o.scale.multiplyScalar(s);return s}}o.scale.multiplyScalar(.42);return .42}
+ const fitAt=(x,z,s)=>pts.every(q=>ok(x+q[0]*s,z+q[1]*s));
+ for(let s=1;s>=.42;s-=.04)if(fitAt(cx,cz,s)){if(s<1)o.scale.multiplyScalar(s);return s}
+ /* [Muse] fallback：再縮小＋在附近搜尋空位；絕不未檢查就硬放壓路／河／車道 */
+ for(const s of [.42,.36,.3,.24,.18])for(const rr of [0,.15,.3,.45,.6,.8]){const n=rr?16:1;for(let k=0;k<n;k++){const a=k/n*6.283,x=cx+Math.cos(a)*rr,z=cz+Math.sin(a)*rr;if(Math.hypot(x,z)>6.2)continue;if(fitAt(x,z,s)){o.position.x=px+(x-cx);o.position.z=pz+(z-cz);o.scale.multiplyScalar(s);console.warn('[Muse] fitFoot fallback',id,'scale',s,'nudge',rr);return s}}}
+ console.warn('[Muse] fitFoot: no clear spot, hiding landmark',id,cx,cz);o.visible=false;o.scale.multiplyScalar(.18);return 0}
 function model(p,i,c){const G=new THREE.Group(),t=p[1],v=i%4;if(brDup(p))return G;cy(G,.44,.48,.08,12,0xe8d3a0,0,.04,0);const C3=typeof CITY3D!=='undefined'&&CITY3D[c.id];if(C3&&C3[p[2]]){C3[p[2]](G,c);if(t==='r'){cy(G,.016,.016,.62,5,0x5a3a22,.44,.39,-.2);const m=new THREE.Mesh(new THREE.PlaneGeometry(.3,.3),emojiMat(p[3]));m.position.set(.44,.82,-.2);G.add(m);signs.push(m)}else lab(G,p);G.position.y=-.9;G.scale.setScalar(MSC);return G}if(t==='w'){S2kiosk(G,1,0,0).position.y=.08;G.position.y=-.9;G.scale.setScalar(.9);return G}
  if(t==='r'){cy(G,.03,.03,.5,5,0x8a5a35,0,.3,0);const m=new THREE.Mesh(new THREE.PlaneGeometry(1,1),emojiMat(p[3]));m.position.y=.85;G.add(m);signs.push(m);G.position.y=-.9;G.scale.setScalar(.9);return G}
  {const pfG=typeof PFlandmark==='function'?PFlandmark(c,p,i):null;if(pfG)return pfG}const ik=!LMK[p[2]]&&icoOf(p);if(ik){const im=IMG[ik],w=ik==='rest'?1.05:ik==='church'?.95:1.5,h=w*im.h/im.w,m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:TEX[ik],transparent:true,alphaTest:.06,side:THREE.DoubleSide}));m.position.y=.1+h/2;G.add(m);signs.push(m);lab(G,p);G.position.y=-.9;G.scale.setScalar(.9);return G}
@@ -6174,6 +6185,7 @@ function personWear(Z,P){let key='',coat=null,hood=null,scarf=null,umb=null;cons
   if(uo&&!umb){umb=new THREE.Group();umb.position.set(.06,0,0);const c=UMBC[seed%UMBC.length],p=new THREE.Mesh(new THREE.CylinderGeometry(.006,.006,.42,4),WM(0x333333));p.position.y=.42;umb.add(p);const cn=new THREE.Mesh(new THREE.ConeGeometry(.22,.08,10),WM(c));cn.position.y=.66;cn.castShadow=false;umb.add(cn);Z.g.add(umb)}
   if(umb)umb.visible=uo}}
 const WEAR=[];/* {Z, id:城市 id 或函式, ride} */
+function wearReg(Z,id,ride){if(Z&&!Z.noWear)WEAR.push({Z,id,ride})}/* [Muse] 靜態人物（表演者、觀眾、座位客人、車夫）也登記穿著系統 */
 function wearState(id){const N=typeof NAT!=='undefined'?NAT:null,W=N&&N.W[id]||(typeof PFW!=='undefined'?PFW:null),x=N&&N.wx[id],t=x&&x.src==='forecast'&&x.t!=null?x.t:null;
  const rain=!!W&&W.rain>.5,snow=!!W&&W.snow>.5,cold=snow||(t!=null?t<9:SEASON==='winter'),cool=cold||(t!=null?t<18:SEASON!=='summer');
  return{sl:cool?'long':'short',coat:cold,scarf:cold,rain}}/* 有當地預報氣溫時依氣溫（<9°C 大衣圍巾、<18°C 長袖），否則依季節；下雪一律大衣 */
@@ -6271,7 +6283,7 @@ function decorate(g,id,k){const L=LAY[id],rv=RVP[id];if(typeof S2roads3d==='func
  const MW=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.85});
  const HS=S2houses(g,id,pick,rn,MW)||[];
  const big=parks.slice().sort((a,b)=>b.r-a.r)[0];let pond=null;if(big&&free(big.x,big.z,.5,.9)){pond=big;cy(g,.5,.5,.05,18,0x4a9fd0,big.x,.36,big.z)}
- const ts=[];parks.forEach(p=>{for(let t=0,n=0;t<90&&n<4;t++){const a=rn()*6.283,r=Math.sqrt(rn())*p.r*.95,x=p.x+Math.cos(a)*r,z=p.z+Math.sin(a)*r;if(free(x,z,.56,.8)&&vehClear(id,x,z,.36)&&HS.every(h=>Math.hypot(h.x-x,h.z-z)>h.r+.3)&&(!pond||Math.hypot(x-pond.x,z-pond.z)>.8)&&ts.every(q=>Math.hypot(q.x-x,q.z-z)>.55)){n++;ts.push({x,z,s:.55+rn()*.3,c:SEAS.trees[Math.floor(rn()*4)%SEAS.trees.length]})}}});
+ const ts=[];parks.forEach(p=>{for(let t=0,n=0;t<90&&n<4;t++){const a=rn()*6.283,r=Math.sqrt(rn())*p.r*.95,x=p.x+Math.cos(a)*r,z=p.z+Math.sin(a)*r;if(free(x,z,.56,.8)&&PP.every((p,j)=>Math.hypot(x-p[0],z-p[1])>((L.prad&&L.prad[j])||.5)+.12)&&vehClear(id,x,z,.36)/* [Muse] 樹避開景點實際模型半徑 prad＋.12（原本只看中心距離 .8，大地標會被樹穿入） */&&HS.every(h=>Math.hypot(h.x-x,h.z-z)>h.r+.3)&&(!pond||Math.hypot(x-pond.x,z-pond.z)>.8)&&ts.every(q=>Math.hypot(q.x-x,q.z-z)>.55)){n++;ts.push({x,z,s:.55+rn()*.3,c:SEAS.trees[Math.floor(rn()*4)%SEAS.trees.length]})}}});
  if(typeof V3ON!=='undefined'&&V3ON&&id==='v')V3trees(g,ts);else S2trees(g,id,ts,MW);
  const fs=[];for(let t=0;t<600&&fs.length<45;t++){const a=rn()*6.283,r=Math.sqrt(rn())*6.2,x=Math.cos(a)*r,z=Math.sin(a)*r;if(free(x,z,.42,.55)&&HS.every(h=>Math.hypot(h.x-x,h.z-z)>h.r))fs.push({x,z,c:[0xff9ab0,0xfff0a0,0xffffff,0xc79bff,0xff7a5a][Math.floor(rn()*5)],s:.7+rn()*.6})}
  inst(g,new THREE.SphereGeometry(.055,6,5),MW,fs.map(f=>({x:f.x,y:.4,z:f.z,sx:f.s,sy:f.s,sz:f.s,col:f.c})));inst(g,new THREE.ConeGeometry(.06,.14,4),MW,fs.map(f=>({x:f.x+.04,y:.4,z:f.z-.03,col:0x4f9a58})));
@@ -6302,7 +6314,7 @@ function mkBusker(type){const G=new THREE.Group(),P=(sk,sh,pn,hr,st,hat,out,ht)=
   [-.07,0,.07].forEach(x=>{const st=new THREE.Mesh(new THREE.CylinderGeometry(.002,.002,.5,3),M(0xdddddd));st.position.set(x,.5,.16);G.add(st)});
   upd=t=>{Z.a[1].rotation.x=-1.6;Z.e[1].rotation.x=-.4;Z.a[0].rotation.x=-1.3+Math.sin(t*2)*.1;bar.rotation.z=Math.sin(t*3)*.15;bar.rotation.y=Math.sin(t*2)*.2;const s=Math.sin(t*5);pp.l[0].rotation.x=s*.8;pp.l[1].rotation.x=-s*.8;pp.a[0].rotation.z=-1.2+s*.3;pp.a[1].rotation.z=1.2-s*.3;pp.g.position.y=.2+Math.abs(s)*.04;pp.g.rotation.y=Math.sin(t*1.5)*.5}}
  else if(type==='singer'){Z=P(0xf1c9a5,0xb03a5a,0xb03a5a,0x5a3a22,1,0xb03a5a,'dress');addNotes();upd=t=>{Z.a[0].rotation.z=-1.1+Math.sin(t*2)*.15;Z.a[1].rotation.z=1.1-Math.sin(t*2)*.15;Z.hd.rotation.x=-.15+Math.sin(t*3)*.05;Z.tor.rotation.y=Math.sin(t*1.1)*.12;nup(t)}}
- else if(type==='statue'){const gd=0xd9b24a;Z=P(gd,gd,gd,0xb8902f,0,gd,undefined,'dome');const pd=new THREE.Mesh(new THREE.BoxGeometry(.26,.1,.26),M(0xb9b3a6));pd.position.y=.05;G.add(pd);Z.g.position.y=.1;
+ else if(type==='statue'){const gd=0xd9b24a;Z=P(gd,gd,gd,0xb8902f,0,gd,undefined,'dome');Z.noWear=1;/* 活雕像不換裝 */const pd=new THREE.Mesh(new THREE.BoxGeometry(.26,.1,.26),M(0xb9b3a6));pd.position.y=.05;G.add(pd);Z.g.position.y=.1;
   upd=t=>{Z.a[1].rotation.z=2;Z.e[1].rotation.x=-.3;Z.a[0].rotation.z=.2;Z.tor.rotation.z=Math.sin(t*.8)*.02;Z.hd.rotation.y=Math.sin(t*.4)*.3}}
  else if(type==='dancer'){Z=P(0xf1c9a5,0xe8574a,0xe8574a,0x2a1d14,3,0xe8574a,'dress');upd=t=>{Z.g.rotation.y=t*2.2;Z.a[0].rotation.z=-1.4;Z.a[1].rotation.z=1.4;const s=Math.sin(t*6);Z.l[0].rotation.x=s*.4;Z.l[1].rotation.x=-s*.4;Z.k[0].rotation.x=Math.max(0,-s)*.6;Z.k[1].rotation.x=Math.max(0,s)*.6}}
  else if(type==='magician'){Z=P(0xf1c9a5,0x1a1a1a,0x1a1a1a,0x2a1d14,0,0x1a1a1a,undefined,'dome');const wd=new THREE.Mesh(new THREE.CylinderGeometry(.006,.006,.2,5),M(0x111111));wd.position.y=-.14;Z.e[1].add(wd);const sp=[0,1,2].map(()=>{const m=new THREE.Mesh(new THREE.SphereGeometry(.02,6,5),new THREE.MeshBasicMaterial({color:0xfff2a0}));G.add(m);return m});
@@ -6362,8 +6374,8 @@ function mkSpec(i,off){const Z=mkPerson([0xf1c9a5,0xe0ac82,0xc68863,0x8d5a3c][i%
 function plaza(g,id,k,pz,rn){const pd=new THREE.Mesh(new THREE.CylinderGeometry(1.4,1.4,.03,36),new THREE.MeshStandardMaterial({color:0xd8cdb4,roughness:.9,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4}));pd.position.set(pz.x,.345,pz.z);pd.receiveShadow=true;g.add(pd);
  const rim=new THREE.Mesh(new THREE.TorusGeometry(1.4,.03,6,40),M(0xa89a7a));rim.rotation.x=Math.PI/2;rim.position.set(pz.x,.36,pz.z);g.add(rim);
  const types=({p:['puppet','violin','juggler'],v:['violin','singer','statue'],b:['violin','dancer','magician'],k:['accordion','painter','juggler'],c:['puppet','accordion','painter']})[id],a0=rn()*6.283;
- types.forEach((ty,i)=>{const a=a0+i*2.094,dx=Math.cos(a),dz=Math.sin(a),B=mkBusker(ty);B.G.scale.setScalar(PSC);B.G.position.set(pz.x+dx*.5,.345,pz.z+dz*.5);B.G.rotation.y=Math.atan2(dx,dz);g.add(B.G);BUSK.push(B);
-  [-1,1].forEach((sd,j)=>{const S=mkSpec(i*2+j+k,rn());S.Z.g.scale.setScalar(PSC);S.Z.g.position.set(pz.x+dx*1.05-dz*sd*.3,.345,pz.z+dz*1.05+dx*sd*.3);S.Z.g.rotation.y=Math.atan2(-dx,-dz);g.add(S.Z.g);BUSK.push(S)})});
+ types.forEach((ty,i)=>{const a=a0+i*2.094,dx=Math.cos(a),dz=Math.sin(a),B=mkBusker(ty);B.G.scale.setScalar(PSC);B.G.position.set(pz.x+dx*.5,.345,pz.z+dz*.5);B.G.rotation.y=Math.atan2(dx,dz);g.add(B.G);BUSK.push(B);wearReg(B.Z,id);
+  [-1,1].forEach((sd,j)=>{const S=mkSpec(i*2+j+k,rn());S.Z.g.scale.setScalar(PSC);S.Z.g.position.set(pz.x+dx*1.05-dz*sd*.3,.345,pz.z+dz*1.05+dx*sd*.3);S.Z.g.rotation.y=Math.atan2(-dx,-dz);g.add(S.Z.g);BUSK.push(S);wearReg(S.Z,id)})});
  PLAZA.push({id,g,x:pz.x,z:pz.z});LAY[id].pz=pz}
 const sea=new THREE.Mesh(new THREE.CircleGeometry(300,48),new THREE.MeshBasicMaterial({color:0x4a6a9a,transparent:true,opacity:.85}));sea.rotation.x=-Math.PI/2;sea.position.y=-3.2;sc.add(sea);
 const CTX=(()=>{const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d'),g=x.createRadialGradient(64,64,4,64,64,62);g.addColorStop(0,'rgba(255,255,255,.95)');g.addColorStop(.55,'rgba(255,255,255,.5)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,128,128);return new THREE.CanvasTexture(c)})();
@@ -6390,7 +6402,7 @@ function smokeUp(G,x,y,z){const sp=[0,1,2].map(i=>{const m=new THREE.Sprite(new 
 function mkSeat(i,off){const S=mkSpec(i,off),Z=S.Z;Z.l[0].rotation.x=Z.l[1].rotation.x=-1.45;Z.k[0].rotation.x=Z.k[1].rotation.x=1.5;const u=S.upd;S.upd=t=>{u(t);Z.l[0].rotation.x=Z.l[1].rotation.x=-1.45;Z.k[0].rotation.x=Z.k[1].rotation.x=1.5};return S}
 function stripeTex(c1,c2,n){const c=document.createElement('canvas');c.width=256;c.height=16;const x=c.getContext('2d');for(let i=0;i<n;i++){x.fillStyle=i%2?c2:c1;x.fillRect(i*256/n,0,256/n+1,16)}return new THREE.CanvasTexture(c)}
 const EVG={};function mkEvent(id){const E=EVT[id],G=new THREE.Group();EVG[id]=G;G.position.set(E.x,0,E.z);sc.add(G);const disc=new THREE.Mesh(new THREE.CylinderGeometry(2.6,2.6,.05,40),M({p:0xd8d0bc,v:0xb8d49a,k:0xe3cf9a,b:0xd9c6a0,c:0xe0cfae}[id]));disc.position.y=.025;disc.receiveShadow=true;G.add(disc);
- const put=(B,x,y,z,ry)=>{B.G.position.set(x,y,z);B.G.rotation.y=ry||0;G.add(B.G);BUSK.push(B)},spec=(S,x,y,z,ry)=>{S.Z.g.position.set(x,y,z);S.Z.g.rotation.y=ry||0;G.add(S.Z.g);BUSK.push(S)},fac=(x,z,tx,tz)=>Math.atan2(tx-x,tz-z);let n=0;
+ const put=(B,x,y,z,ry)=>{B.G.position.set(x,y,z);B.G.rotation.y=ry||0;G.add(B.G);BUSK.push(B);wearReg(B.Z,id)},spec=(S,x,y,z,ry)=>{S.Z.g.position.set(x,y,z);S.Z.g.rotation.y=ry||0;G.add(S.Z.g);BUSK.push(S);wearReg(S.Z,id)},fac=(x,z,tx,tz)=>Math.atan2(tx-x,tz-z);let n=0;
  const bulbs=(y0,w,k,z,dip)=>{for(let i=0;i<k;i++){const m=new THREE.Mesh(new THREE.SphereGeometry(.04,6,5),S2LAMP);m.userData.bulb=1;m.position.set(-w/2+i*w/(k-1),y0-Math.sin(i/(k-1)*Math.PI)*dip,z);G.add(m)}};
  if(id==='p'){const f=new THREE.Mesh(new THREE.CylinderGeometry(.35,.4,.12,16),M(0xb9b3a6));f.position.y=.1;G.add(f);const wt=new THREE.Mesh(new THREE.CylinderGeometry(.3,.3,.02,16),new THREE.MeshStandardMaterial({color:0x6cc0ee,roughness:.2}));wt.position.y=.17;G.add(wt);cy(G,.04,.06,.4,8,0xb9b3a6,0,.35,0);
   const jets=[0,1,2,3].map(i=>{const m=new THREE.Mesh(new THREE.SphereGeometry(.03,6,5),new THREE.MeshBasicMaterial({color:0xbfe6ff}));G.add(m);return m});BUSK.push({upd:t=>jets.forEach((m,i)=>{const f=(t*.8+i/4)%1,a=i*1.57;m.position.set(Math.cos(a)*f*.3,.5+Math.sin(f*Math.PI)*.35,Math.sin(a)*f*.3)})});
@@ -6399,7 +6411,7 @@ const EVG={};function mkEvent(id){const E=EVT[id],G=new THREE.Group();EVG[id]=G;
  else if(id==='v'){bx(G,2.6,.16,1.1,0x8a6a4a,0,.13,-1.6);bx(G,2.7,1.2,.08,0x2a3a6a,0,.77,-2.15);bx(G,2.7,.08,1.3,0xd9b24a,0,1.38,-1.6);[-1.3,1.3].forEach(x=>bx(G,.06,1.2,.06,0xf4f1e8,x,.77,-1.05));
   ['violin','violin','violin','violin'].forEach((ty,i)=>put(mkBusker(ty),-1+i*.67,.21,-1.2,0));put(mkBusker('conductor'),0,.21,-.98,0);['violin','violin','singer','violin','violin'].forEach((ty,i)=>put(mkBusker(ty),-1.2+i*.6,.21,-1.7,0));
   const fl=new THREE.Mesh(new THREE.CylinderGeometry(.85,.85,.03,28),M(0xc9a26a));fl.position.set(0,.06,.45);G.add(fl);
-  for(let i=0;i<3;i++){const C=new THREE.Group(),A=mkPerson(0xf1c9a5,0x2a2a3a,0x1a1a1a,0x3a2a20,0,0x1a1a1a,undefined,'dome'),Bq=mkPerson(0xe0ac82,[0xe8574a,0x4fa36a,0x8a5fb0][i],[0xe8574a,0x4fa36a,0x8a5fb0][i],0x5a3a22,2,0xe8574a,'dress',null);A.g.position.set(-.1,0,0);A.g.rotation.y=Math.PI/2;Bq.g.position.set(.1,0,0);Bq.g.rotation.y=-Math.PI/2;C.add(A.g,Bq.g);G.add(C);
+  for(let i=0;i<3;i++){const C=new THREE.Group(),A=mkPerson(0xf1c9a5,0x2a2a3a,0x1a1a1a,0x3a2a20,0,0x1a1a1a,undefined,'dome'),Bq=mkPerson(0xe0ac82,[0xe8574a,0x4fa36a,0x8a5fb0][i],[0xe8574a,0x4fa36a,0x8a5fb0][i],0x5a3a22,2,0xe8574a,'dress',null);A.g.position.set(-.1,0,0);A.g.rotation.y=Math.PI/2;Bq.g.position.set(.1,0,0);Bq.g.rotation.y=-Math.PI/2;C.add(A.g,Bq.g);G.add(C);wearReg(A,id);wearReg(Bq,id);
    BUSK.push({upd:t=>{const a=t*.6+i*2.1,s=Math.sin(t*5+i);C.position.set(Math.cos(a)*.4,.08+Math.abs(s)*.02,.45+Math.sin(a)*.3);C.rotation.y=t*1.8+i;A.a[1].rotation.x=-1.3;A.a[0].rotation.z=.9;Bq.a[0].rotation.x=-1.3;Bq.a[1].rotation.z=-.9;A.l[0].rotation.x=s*.4;A.l[1].rotation.x=-s*.4;Bq.l[0].rotation.x=-s*.4;Bq.l[1].rotation.x=s*.4}})}
   [-1,1].forEach(sd=>{for(let r=0;r<3;r++)for(let c=0;c<2;c++){const x=sd*(1.75+c*.42),z=-.3+r*.65;bx(G,.3,.18,.3,0x8a6a4a,x,.14,z);bx(G,.3,.2,.04,0x8a6a4a,x,.3,z+(sd>0?-.14:-.14));spec(mkSeat(n++,Math.random()),x,.18,z,fac(x,z,0,-1.6))}});
   for(let i=0;i<10;i++){const x=-1.8+i*.4,z=1.55+(i%2)*.4;spec(mkSpec(n++,Math.random()),x,.05,z,Math.PI+(i-4.5)*.05)}
@@ -6409,7 +6421,7 @@ const EVG={};function mkEvent(id){const E=EVT[id],G=new THREE.Group();EVG[id]=G;
   const ring=new THREE.Mesh(new THREE.CylinderGeometry(1.05,1.05,.03,32),M(0xe8d39a));ring.position.set(0,.06,0);G.add(ring);const rb=new THREE.Mesh(new THREE.TorusGeometry(1.05,.04,6,36),M(0xe8574a));rb.rotation.x=Math.PI/2;rb.position.set(0,.08,0);G.add(rb);
   const net=new THREE.Mesh(new THREE.CylinderGeometry(.95,.95,.01,24),new THREE.MeshBasicMaterial({color:0x9ad3f0,transparent:true,opacity:.25}));net.position.set(0,.55,0);G.add(net);
   const L=.75,px=[-.7,.7],pv=px.map(x=>{const g=new THREE.Group();g.position.set(x,2.05,0);G.add(g);[-.12,.12].forEach(o=>{const r=new THREE.Mesh(new THREE.CylinderGeometry(.008,.008,L,4),M(0xdddddd));r.position.set(0,-L/2,o);g.add(r)});const b=new THREE.Mesh(new THREE.CylinderGeometry(.015,.015,.3,6),M(0xb8902f));b.rotation.x=Math.PI/2;b.position.y=-L;g.add(b);return g});
-  const fl=mkPerson(0xf1c9a5,0xb07ad0,0xb07ad0,0x2a1d14,2,0xb07ad0,undefined,null),ct=mkPerson(0xe0ac82,0xe8574a,0xe8574a,0x1a1a1a,0,0xe8574a,undefined,null);G.add(fl.g);G.add(ct.g);
+  const fl=mkPerson(0xf1c9a5,0xb07ad0,0xb07ad0,0x2a1d14,2,0xb07ad0,undefined,null),ct=mkPerson(0xe0ac82,0xe8574a,0xe8574a,0x1a1a1a,0,0xe8574a,undefined,null);G.add(fl.g);G.add(ct.g);wearReg(fl,id);wearReg(ct,id);
   BUSK.push({upd:t=>{const th=[Math.sin(t*1.5)*.5,Math.sin(t*1.5+3.14)*.5];pv.forEach((g,i)=>g.rotation.z=th[i]);const bp=i=>[px[i]+Math.sin(th[i])*L,2.05-Math.cos(th[i])*L],A=bp(0),B=bp(1),ph=(t%8)/8,hang=(Z,p,sg)=>{Z.g.position.set(p[0],p[1]-.7,0);Z.g.rotation.set(0,0,Math.sin(th[sg])*.3);Z.a[0].rotation.x=Z.a[1].rotation.x=-3;Z.l[0].rotation.x=Z.l[1].rotation.x=Math.sin(t*3)*.15};
    hang(ct,B,1);if(ph<.375)hang(fl,A,0);else if(ph<.5){const f=(ph-.375)/.125;fl.g.position.set(A[0]+(B[0]-A[0])*f,A[1]-.7+(B[1]-A[1])*f+Math.sin(f*Math.PI)*.4,0);fl.g.rotation.set(-f*6.283,0,0);fl.a[0].rotation.x=fl.a[1].rotation.x=-.5}else hang(fl,B,1)}});
   const hp=new THREE.Mesh(new THREE.TorusGeometry(.3,.025,6,20),new THREE.MeshStandardMaterial({color:0xff7a1a,emissive:0xff5a00,emissiveIntensity:1.2}));hp.rotation.y=Math.PI/2;hp.position.set(.7,.62,.45);G.add(hp);cy(G,.01,.01,.35,4,0x888888,.7,.2,.45);
@@ -6450,9 +6462,13 @@ const MODC={},FITS2={};
  const fits=(x,z,it,s)=>{if(Math.hypot(x,z)+it.r*s>5.95)return false;for(const o of occ)if(Math.hypot(o.x-x,o.z-z)<o.r+it.r*s*.85+.04)return false;for(const q of it.pts)if(!isFree(x+q[0]*s,z+q[1]*s))return false;return true};
  items.forEach(it=>{const q0=L.po[it.j];let best=null;const SS=[1,.92,.84,.76,.68,.6,.52,.44,.36,.3];
   for(const s of SS){if(best&&best.s>=s)break;for(let rr=0;rr<=(s<.4?3.2:2.4);rr+=.12){const n=rr?Math.ceil(rr*6.283/.12):1;let got=null;for(let k=0;k<n;k++){const a=k/n*6.283,x=q0[0]+Math.cos(a)*rr,z=q0[1]+Math.sin(a)*rr;if(fits(x,z,it,s)){got={x,z,s,d:rr};break}}if(got){/* 越近越好；同樣大小時取最近 */if(!best||got.s>best.s||(got.s===best.s&&got.d<best.d))best=got;break}}if(best&&best.s===s)break}
-  if(!best)best={x:q0[0],z:q0[1],s:.44,d:0};L.po[it.j]=[best.x,best.z];FITS2[it.i]=best.s;(L.prad||(L.prad=[]))[it.j]=it.r*best.s;occ.push({x:best.x,z:best.z,r:it.r*best.s});
+  if(!best){/* [Muse] fallback：再縮小（.24/.18/.12）＋擴大搜尋半徑到 4.5；仍無空位就隱藏模型，絕不未檢查硬放 */
+   for(const s of [.24,.18,.12]){for(let rr=0;rr<=4.5&&!best;rr+=.12){const n=rr?Math.ceil(rr*6.283/.12):1;for(let k=0;k<n;k++){const a=k/n*6.283,x=q0[0]+Math.cos(a)*rr,z=q0[1]+Math.sin(a)*rr;if(fits(x,z,it,s)){best={x,z,s,d:rr};break}}}if(best)break}
+   if(best)console.warn('[Muse] POI fallback placement',id,it.p[2],'scale',best.s,'dist',best.d.toFixed(2));
+   else{console.warn('[Muse] POI no clear spot, hiding model',id,it.p[2]);best={x:q0[0],z:q0[1],s:.12,d:0,hide:1}}}
+  L.po[it.j]=[best.x,best.z];FITS2[it.i]=best.s;(L.prad||(L.prad=[]))[it.j]=it.r*best.s;occ.push({x:best.x,z:best.z,r:it.r*best.s});
   // 底座圓盤：縮到不壓到車道／人行道／河面為止，放不下就拿掉
-  const G=MODC[it.i];if(G&&G.children[0]&&G.children[0].geometry&&G.children[0].geometry.type==='CylinderGeometry'){const D=G.children[0],k=G.scale.x*best.s;let rr=null;for(let r=.48;r>=.2;r-=.04){let ok=true;for(let a=0;a<16&&ok;a++)if(!isFree(best.x+Math.cos(a/16*6.283)*r*k,best.z+Math.sin(a/16*6.283)*r*k))ok=false;if(ok){rr=r;break}}if(rr===null)D.visible=false;else if(rr<.48)D.scale.set(rr/.48,1,rr/.48)}})});
+  const G=MODC[it.i];if(G&&best.hide)G.visible=false;if(G&&G.children[0]&&G.children[0].geometry&&G.children[0].geometry.type==='CylinderGeometry'){const D=G.children[0],k=G.scale.x*best.s;let rr=null;for(let r=.48;r>=.2;r-=.04){let ok=true;for(let a=0;a<16&&ok;a++)if(!isFree(best.x+Math.cos(a/16*6.283)*r*k,best.z+Math.sin(a/16*6.283)*r*k))ok=false;if(ok){rr=r;break}}if(rr===null)D.visible=false;else if(rr<.48)D.scale.set(rr/.48,1,rr/.48)}})});
  window.S2PRE_MS=performance.now()-T0;if(typeof window!=='undefined'&&window.S2VSYNC)window.S2VSYNC()})();
 CT.forEach((c,k)=>{const g=new THREE.Group();g.position.set(c.x,0,c.z);g.userData.k=k;
  const PFc=typeof PF==='function'?PF(c.id):null,V3c=!PFc&&typeof V3ON!=='undefined'&&V3ON&&c.id==='v';if(PFc)g.add(PFc.group);else if(V3c)V3base(g);else{const pl=new THREE.Mesh(new THREE.CylinderGeometry(6.85,6.85,.28,64),M(PC[c.id].rim));pl.position.y=.13;g.add(pl)}

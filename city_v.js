@@ -229,7 +229,7 @@
     MAP_DATA.river = RVP.v.map((p) => [p.x, p.z]);
     MAP_DATA.parks = (PARK.v || []).map((p) => { const q = prj(p[0], p[1], 'v'); return [q[0], q[1], p[2] * 1.45]; });
     const TY = { s: 'sight', m: 'museum', r: 'restaurant', x: 'transport', w: 'toilet' };
-    MAP_DATA.poi = P.filter((p) => p[0] === 'v').map((p, j) => { const q = L.po[j]; return { name: p[2], type: TY[p[1]], x: q[0], z: q[1] }; });
+    MAP_DATA.poi = P.filter((p) => p[0] === 'v').map((p, j) => { const q = L.po[j]; return { name: p[2], type: TY[p[1]], x: q[0], z: q[1], r: L.prad ? L.prad[j] : undefined }; /* [Muse] 帶入實際模型半徑供樹木避讓 */ });
     const sd = (x, z, a, b) => { const dx = b[0] - a[0], dz = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz || 1))); return Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t); };
     const PZ0 = L.pz0, best = PZ0 ? [PZ0.x, PZ0.z] : null;
     if (PZ0) PLAZA_S = PZ0.R / 1.54; // 廣場位置與大小由主程式 data.js 依淨空預先決定
@@ -2966,7 +2966,7 @@
     });
     let treeCount = 0;
     cand.forEach(([tx, tz], idx) => {
-      // 公園內不必避開景點標記，只避開道路、河流、地標、平台邊緣
+      // [Muse] 公園樹也要避開所有景點（含餐廳、公園等非地標）的實際模型半徑＋.12，不再穿入建築
       if (Math.hypot(tx, tz) > MAX_RADIUS - 0.4) return;
       for (let e = 0; e < MAP_DATA.edges.length; e++) {
         const a = MAP_DATA.nodes[MAP_DATA.edges[e][0]], b = MAP_DATA.nodes[MAP_DATA.edges[e][1]];
@@ -2977,6 +2977,10 @@
         if (distToSegmentSq(tx, tz, a[0], a[1], b[0], b[1]) < 0.5 * 0.5) return;
       }
       if (isInsidePlaza(tx, tz, MAP_DATA)) return;
+      for (let k = 0; k < MAP_DATA.poi.length; k++) {
+        const o = MAP_DATA.poi[k];
+        if (Math.hypot(tx - o.x, tz - o.z) < (o.r || 0.45) + 0.12) return;
+      }
       if (inBridgeZone(tx, tz, 0.12)) return;
       for (let k = 0; k < occupied.length; k++) {
         const o = occupied[k];
@@ -3018,7 +3022,7 @@
       if (Math.hypot(x - MAP_DATA.plaza[0], z - MAP_DATA.plaza[1]) < 1.56 * PLAZA_S + rad) return false;
       if (inBridgeZone(x, z, rad + 0.04)) return false;
       for (let k = 0; k < MAP_DATA.poi.length; k++) {
-        if (Math.hypot(x - MAP_DATA.poi[k].x, z - MAP_DATA.poi[k].z) < 0.26 + rad) return false;
+        if (Math.hypot(x - MAP_DATA.poi[k].x, z - MAP_DATA.poi[k].z) < (MAP_DATA.poi[k].r || 0.26) + rad) return false; /* [Muse] 花圃避開景點實際半徑 */
       }
       for (let k = 0; k < occupied.length; k++) {
         const o = occupied[k];
