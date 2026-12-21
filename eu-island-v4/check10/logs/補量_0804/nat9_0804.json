@@ -1,0 +1,23 @@
+{
+ "pg": "eu-island-cdn.html",
+ "R": {
+  "sun": {
+   "n": 83,
+   "red": [],
+   "warn": 3,
+   "errs": []
+  },
+  "rain": {
+   "n": 83,
+   "red": [],
+   "warn": 3,
+   "errs": []
+  },
+  "snow": {
+   "n": 83,
+   "red": [],
+   "warn": 3,
+   "errs": []
+  }
+ }
+}

@@ -1,0 +1,11 @@
+island p_dancing 46 wcSame 41 / 46 maxd 52 shown 0 true
+island b_parliament 76 wcSame 71 / 76 maxd 87 shown 0 true
+island p_orloj 48 wcSame 45 / 48 maxd 27 shown 0 true
+island v_stephan 54 wcSame 53 / 54 maxd 41 shown 0 true
+island k_castle 65 wcSame 64 / 65 maxd 28 shown 0 true
+show p_dancing 149
+show b_parliament 78
+show p_orloj 83
+show v_stephan 84
+show k_castle 87
+done

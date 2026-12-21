@@ -1,0 +1,482 @@
+{
+ "pg": "eu-island-cdn.html",
+ "R": [
+  {
+   "key": "p|布拉格城堡",
+   "model": "p_castle",
+   "nGround": 306,
+   "water": 0,
+   "road": 0,
+   "ex": [],
+   "foot": [
+    -4.836,
+    -3.173,
+    -4.267,
+    -2.728
+   ],
+   "minDRoad": 0.472,
+   "minDRiv": 2.908,
+   "RWa": 0.15
+  },
+  {
+   "key": "p|舊城廣場與天文鐘",
+   "model": "p_orloj",
+   "nGround": 288,
+   "water": 0,
+   "road": 0,
+   "ex": [],
+   "foot": [
+    1.68,
+    -1.643,
+    2.311,
+    -0.696
+   ],
+   "minDRoad": 0.739,
+   "minDRiv": 0.8,
+   "RWa": 0.15
+  },
+  {
+   "key": "p|國家博物館",
+   "model": "p_natmus",
+   "nGround": 270,
+   "water": 0,
+   "road": 0,
+   "ex": [],
+   "foot": [
+    2.353,
+    3.766,
+    2.678,
+    4.064
+   ],
+   "minDRoad": 0.491,
+   "minDRiv": 2.973,
+   "RWa": 0.15
+  },
+  {
+   "key": "p|Lokál Dlouhááá",
+   "model": "p_lokal",
+   "nGround": 72,
+   "water": 0,
+   "road": 0,
+   "ex": [],
+   "foot": [
+    3.02,
+    -2.043,
+    3.532,
+    -1.681
+   ],
+   "minDRoad": 0.614,
+   "minDRiv": 0.357,
+   "RWa": 0.15
+  },
+  {
+   "key": "p|Café Savoy",
+   "model": "p_savoy",
+   "nGround": 24,
+   "water": 0,
+   "road": 0,
+   "ex": [],
+   "foot": [
+    -3.636,
+    3.875,
+    -3.008,
+    4.388
+   ],
+   "minDRoad": 1.11,
+   "minDRiv": 1.326,
+   "RWa": 0.15
+  },
+  {
+   "key": "v|美泉宮",
+   "model": "v_schonbrunn",
+   "nGround": 558,
+   "water": 0,
+   "road": 0,
+   "ex": [],
+   "foot": [
+    -4.936,
+    1.152,
+    -4.399,
+    2.2
+   ],
+   "minDRoad": 0.826,
+   "minDRiv": 4.546,
+   "RWa": 0.15
+  },
+  {
+   "key": "v|聖史蒂芬大教堂",
+   "model": "v_stephan",
+   "nGround": 204,
+   "water": 0,
+   "road": 0,
+   "ex": [],
+   "foot": [
+    2.257,
+    0.561,
+    2.991,
+    0.951
+   ],
+   "minDRoad": 0.567,
+   "minDRiv": 2.497,
+   "RWa": 0.15
+  },
+  {
+   "key": "v|藝術史博物館 KHM",
+   "model": "v_khm",
+   "nGround": 72,
+   "water": 0,
+   "road": 0,
+   "ex": [],
+   "foot": [
+    -4.585,
+    2.99,
+    -3.421,
+    3.643
+   ],
+   "minDRoad": 0.871,
+   "minDRiv": 6.349,
+   "RWa": 0.15
+  },
+  {
+   "key": "v|Figlmüller Wollzeile",
+   "model": "v_figl",
+   "nGround": 21,
+   "water": 0,
+   "road": 0,
+   "ex": [],
+   "foot": [
+    0.26,
+    -3.048,
+    0.854,
+    -2.602
+   ],
+   "minDRoad": 0.738,
+   "minDRiv": 2.228,
+   "RWa": 0.15
+  },
+  {
+   "key": "v|Café Central",
+   "model": "v_central",
+   "nGround": 24,
+   "water": 0,
+   "road": 0,
+   "ex": [],
+   "foot": [
+    -3.367,
+    -0.352,
+    -2.535,
+    0.352
+   ],
+   "minDRoad": 0.569,
+   "minDRiv": 3.724,
+   "RWa": 0.15
+  },
+  {
+   "key": "b|國會大廈",
+   "model": "b_parliament",
+   "nGround": 360,
+   "water": 0,
+   "road": 0,
+   "ex": [],
+   "foot": [
+    0.749,
+    -5.082,
+    2.226,
+    -4.739
+   ],
+   "minDRoad": 0.709,
+   "minDRiv": 0.391,
+   "RWa": 0.15
+  },
+  {
+   "key": "b|漁夫堡",
+   "model": "b_bastion",
+   "nGround": 426,
+   "water": 0,
+   "road": 0,
+   "ex": [],
+   "foot": [
+    -4.749,
+    -1.274,
+    -4.199,
+    -0.93
+   ],
+   "minDRoad": 1.132,
+   "minDRiv": 3.284,
+   "RWa": 0.15
+  },
+  {
+   "key": "b|塞切尼溫泉",
+   "model": "b_szechenyi",
+   "nGround": 510,
+   "water": 0,
+   "road": 0,
+   "ex": [],
+   "foot": [
+    2.763,
+    -4.967,
+    3.165,
+    -4.602
+   ],
+   "minDRoad": 0.646,
+   "minDRiv": 0.454,
+   "RWa": 0.15
+  },
+  {
+   "key": "b|大市集廳",
+   "model": "b_market",
+   "nGround": 44,
+   "water": 0,
+   "road": 0,
+   "ex": [],
+   "foot": [
+    3.574,
+    3.697,
+    3.756,
+    4.16
+   ],
+   "minDRoad": 0.766,
+   "minDRiv": 2.787,
+   "RWa": 0.15
+  },
+  {
+   "key": "p|跳舞的房子",
+   "model": "p_dancing",
+   "nGround": 126,
+   "water": 0,
+   "road": 0,
+   "ex": [],
+   "foot": [
+    -2.394,
+    4.821,
+    -1.712,
+    5.264
+   ],
+   "minDRoad": 1.851,
+   "minDRiv": 0.525,
+   "RWa": 0.15
+  },
+  {
+   "key": "p|佩特任瞭望塔",
+   "model": "p_petrin",
+   "nGround": 624,
+   "water": 0,
+   "road": 0,
+   "ex": [],
+   "foot": [
+    -4.912,
+    2.045,
+    -3.854,
+    3.103
+   ],
+   "minDRoad": 0.936,
+   "minDRiv": 1.742,
+   "RWa": 0.15
+  },
+  {
+   "key": "p|火藥塔",
+   "model": "p_powder",
+   "nGround": 58,
+   "water": 0,
+   "road": 0,
+   "ex": [],
+   "foot": [
+    4.798,
+    0.763,
+    5.496,
+    1.164
+   ],
+   "minDRoad": 0.738,
+   "minDRiv": 2.947,
+   "RWa": 0.15
+  },
+  {
+   "key": "v|百水公寓",
+   "model": "v_hundertwasser",
+   "nGround": 156,
+   "water": 0,
+   "road": 0,
+   "ex": [],
+   "foot": [
+    4.201,
+    -0.611,
+    5.098,
+    -0.188
+   ],
+   "minDRoad": 1.332,
+   "minDRiv": 0.476,
+   "RWa": 0.15
+  },
+  {
+   "key": "v|Café Sacher",
+   "model": "v_sacher",
+   "nGround": 1,
+   "water": 0,
+   "road": 0,
+   "ex": [],
+   "foot": [
+    -2.113,
+    4.193,
+    -2.113,
+    4.193
+   ],
+   "minDRoad": 0.757,
+   "minDRiv": 7.019,
+   "RWa": 0.15
+  },
+  {
+   "key": "b|英雄廣場",
+   "model": "b_heroes",
+   "nGround": 2484,
+   "water": 0,
+   "road": 0,
+   "ex": [],
+   "foot": [
+    3.214,
+    -2.321,
+    3.669,
+    -2.199
+   ],
+   "minDRoad": 0.51,
+   "minDRiv": 3.079,
+   "RWa": 0.15
+  },
+  {
+   "key": "b|聖伊什特萬大教堂",
+   "model": "b_basilica",
+   "nGround": 90,
+   "water": 0,
+   "road": 0,
+   "ex": [],
+   "foot": [
+    -0.431,
+    -4.825,
+    0.461,
+    -3.903
+   ],
+   "minDRoad": 0.65,
+   "minDRiv": 0.501,
+   "RWa": 0.15
+  },
+  {
+   "key": "b|布達城堡",
+   "model": "b_budacastle",
+   "nGround": 36,
+   "water": 0,
+   "road": 0,
+   "ex": [],
+   "foot": [
+    -4.349,
+    2.548,
+    -2.693,
+    3.3
+   ],
+   "minDRoad": 2.756,
+   "minDRiv": 2.186,
+   "RWa": 0.15
+  },
+  {
+   "key": "b|New York Café",
+   "model": "b_newyork",
+   "nGround": 39,
+   "water": 0,
+   "road": 0,
+   "ex": [],
+   "foot": [
+    2.467,
+    2.522,
+    2.761,
+    2.767
+   ],
+   "minDRoad": 0.469,
+   "minDRiv": 2.818,
+   "RWa": 0.15
+  },
+  {
+   "key": "b|Szimpla Kert",
+   "model": "b_szimpla",
+   "nGround": 90,
+   "water": 0,
+   "road": 0,
+   "ex": [],
+   "foot": [
+    -1.752,
+    1.722,
+    -1.14,
+    2.431
+   ],
+   "minDRoad": 1.418,
+   "minDRiv": 0.534,
+   "RWa": 0.15
+  },
+  {
+   "key": "k|布拉提斯拉瓦城堡",
+   "model": "k_castle",
+   "nGround": 18,
+   "water": 0,
+   "road": 0,
+   "ex": [],
+   "foot": [
+    -4.916,
+    -0.885,
+    -3.641,
+    0.587
+   ],
+   "minDRoad": 1.483,
+   "minDRiv": 0.652,
+   "RWa": 0.15
+  },
+  {
+   "key": "k|米歇爾門",
+   "model": "k_michael",
+   "nGround": 40,
+   "water": 0,
+   "road": 0,
+   "ex": [],
+   "foot": [
+    -2.488,
+    -2.618,
+    -2.135,
+    -2.266
+   ],
+   "minDRoad": 1.162,
+   "minDRiv": 3.718,
+   "RWa": 0.15
+  },
+  {
+   "key": "k|藍教堂",
+   "model": "k_blue",
+   "nGround": 174,
+   "water": 0,
+   "road": 0,
+   "ex": [],
+   "foot": [
+    5.169,
+    -0.569,
+    5.595,
+    0.025
+   ],
+   "minDRoad": 1.145,
+   "minDRiv": 2.869,
+   "RWa": 0.15
+  },
+  {
+   "key": "k|Modrá Hviezda",
+   "model": "k_modra",
+   "nGround": 36,
+   "water": 0,
+   "road": 0,
+   "ex": [],
+   "foot": [
+    -3.141,
+    1.618,
+    -2.556,
+    2.065
+   ],
+   "minDRoad": 0.568,
+   "minDRiv": 0.536,
+   "RWa": 0.15
+  }
+ ],
+ "errs": []
+}

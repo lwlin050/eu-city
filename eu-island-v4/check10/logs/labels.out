@@ -1,0 +1,108 @@
+全景 67 pairs 0 >=10% 0
+城市_p 19 pairs 0 >=10% 0
+城市_v 12 pairs 0 >=10% 0
+城市_b 15 pairs 0 >=10% 0
+城市_k 20 pairs 0 >=10% 0
+城市_c 15 pairs 1 >=10% 1
+近看_跳舞的房子 16 pairs 0 >=10% 0
+ cover 0.008
+近看低角度_跳舞的房子 26 pairs 0 >=10% 0
+ cover 0.054
+近看_舊城廣場與天文鐘 13 pairs 0 >=10% 0
+ cover 0.006
+近看低角度_舊城廣場與天文鐘 7 pairs 0 >=10% 0
+ cover 0.007
+近看_聖史蒂芬大教堂 33 pairs 0 >=10% 0
+ cover 0.02
+近看低角度_聖史蒂芬大教堂 13 pairs 0 >=10% 0
+ cover 0.026
+近看_國會大廈 22 pairs 0 >=10% 0
+ cover 0.004
+近看低角度_國會大廈 4 pairs 0 >=10% 0
+ cover 0.001
+近看_布拉提斯拉瓦城堡 21 pairs 0 >=10% 0
+ cover 0
+近看低角度_布拉提斯拉瓦城堡 17 pairs 0 >=10% 0
+ cover 0.018
+labels done eu-island-cdn.html 1280
+全景 43 pairs 0 >=10% 0
+城市_p 17 pairs 0 >=10% 0
+城市_v 12 pairs 0 >=10% 0
+城市_b 5 pairs 0 >=10% 0
+城市_k 12 pairs 0 >=10% 0
+城市_c 9 pairs 0 >=10% 0
+近看_跳舞的房子 7 pairs 0 >=10% 0
+ cover 0.009
+近看低角度_跳舞的房子 13 pairs 0 >=10% 0
+ cover 0.055
+近看_舊城廣場與天文鐘 2 pairs 0 >=10% 0
+ cover 0
+近看低角度_舊城廣場與天文鐘 4 pairs 0 >=10% 0
+ cover 0.007
+近看_聖史蒂芬大教堂 20 pairs 0 >=10% 0
+ cover 0.014
+近看低角度_聖史蒂芬大教堂 3 pairs 0 >=10% 0
+ cover 0.004
+近看_國會大廈 1 pairs 0 >=10% 0
+ cover 0
+近看低角度_國會大廈 2 pairs 0 >=10% 0
+ cover 0
+近看_布拉提斯拉瓦城堡 4 pairs 0 >=10% 0
+ cover 0
+近看低角度_布拉提斯拉瓦城堡 5 pairs 0 >=10% 0
+ cover 0.009
+labels done eu-island-cdn.html 390
+全景 75 pairs 34 >=10% 34
+城市_p 34 pairs 26 >=10% 23
+城市_v 13 pairs 0 >=10% 0
+城市_b 13 pairs 0 >=10% 0
+城市_k 27 pairs 3 >=10% 2
+城市_c 18 pairs 3 >=10% 3
+近看_跳舞的房子 24 pairs 17 >=10% 16
+ cover 0.074
+近看低角度_跳舞的房子 34 pairs 15 >=10% 13
+ cover 0.206
+近看_舊城廣場與天文鐘 12 pairs 1 >=10% 0
+ cover 0.081
+近看低角度_舊城廣場與天文鐘 7 pairs 0 >=10% 0
+ cover 0.197
+近看_聖史蒂芬大教堂 36 pairs 22 >=10% 21
+ cover 0.151
+近看低角度_聖史蒂芬大教堂 16 pairs 3 >=10% 1
+ cover 0.062
+近看_國會大廈 30 pairs 29 >=10% 29
+ cover 0.004
+近看低角度_國會大廈 5 pairs 2 >=10% 2
+ cover 0.108
+近看_布拉提斯拉瓦城堡 22 pairs 3 >=10% 2
+ cover 0.002
+近看低角度_布拉提斯拉瓦城堡 18 pairs 8 >=10% 5
+ cover 0.239
+labels done delivered.html 1280
+全景 50 pairs 44 >=10% 43
+城市_p 29 pairs 19 >=10% 17
+城市_v 11 pairs 0 >=10% 0
+城市_b 8 pairs 2 >=10% 0
+城市_k 17 pairs 2 >=10% 2
+城市_c 6 pairs 1 >=10% 0
+近看_跳舞的房子 12 pairs 6 >=10% 6
+ cover 0.051
+近看低角度_跳舞的房子 14 pairs 4 >=10% 4
+ cover 0.16
+近看_舊城廣場與天文鐘 4 pairs 0 >=10% 0
+ cover 0.064
+近看低角度_舊城廣場與天文鐘 4 pairs 0 >=10% 0
+ cover 0.194
+近看_聖史蒂芬大教堂 22 pairs 4 >=10% 4
+ cover 0.102
+近看低角度_聖史蒂芬大教堂 2 pairs 0 >=10% 0
+ cover 0.008
+近看_國會大廈 1 pairs 0 >=10% 0
+ cover 0
+近看低角度_國會大廈 2 pairs 0 >=10% 0
+ cover 0.106
+近看_布拉提斯拉瓦城堡 4 pairs 1 >=10% 1
+ cover 0
+近看低角度_布拉提斯拉瓦城堡 8 pairs 5 >=10% 5
+ cover 0.229
+labels done delivered.html 390
