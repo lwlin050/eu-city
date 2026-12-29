@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>HW6：ML-KEM-768 混合測試</title>
+<style>
+:root{color-scheme:light dark;--bg:#f6f3ea;--card:#fffdf7;--ink:#26231d;--mut:#6b6458;--line:#d8d0bf;--ok:#2e7d32;--bad:#c62828;--acc:#5b7f3a}
+@media (prefers-color-scheme:dark){:root{--bg:#1c1b18;--card:#262420;--ink:#ece6d8;--mut:#a49c8c;--line:#3d3a33;--ok:#7bc47f;--bad:#ef7a7a;--acc:#9ccc65}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Noto Sans TC","PingFang TC",sans-serif}
+main{max-width:760px;margin:0 auto;padding:20px 16px 48px}
+h1{font-size:22px;margin:0 0 4px}
+p.lead{margin:0 0 16px;color:var(--mut)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin:12px 0}
+.verdict{font-size:20px;font-weight:600;padding:16px}
+.verdict.ok{border-color:var(--ok);color:var(--ok)}.verdict.bad{border-color:var(--bad);color:var(--bad)}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+button{font:inherit;min-height:44px;padding:8px 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+button:disabled{opacity:.45;cursor:default}
+table{width:100%;border-collapse:collapse;font-size:15px}
+td{padding:7px 4px;border-top:1px solid var(--line);vertical-align:top}
+td.s{width:2.2em;text-align:center;font-size:18px}
+td.d{color:var(--mut);font-size:13px}
+dl{display:grid;grid-template-columns:max-content 1fr;gap:4px 12px;margin:0;font-size:14px}
+dt{color:var(--mut)}dd{margin:0;overflow-wrap:anywhere}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px}
+#log{white-space:pre-wrap;font-size:13px;color:var(--mut);max-height:220px;overflow:auto}
+small{color:var(--mut)}
+</style>
+</head>
+<body>
+<main>
+<h1>HW6：ML-KEM-768（抗量子）＋ X25519 混合</h1>
+<p class="lead">頁面版本 v1（2026-12-08）；測試程式版本：<span id="jsver">未載入</span></p>
+<p class="lead">先用 NIST 官方測試向量確認 ML-KEM-768 程式庫計算正確，再把 HW5 的做法升級成「X25519＋ML-KEM」混合：兩種演算法只要有一種沒被破解，評論金鑰就安全。不需要 passkey，打開頁面就會自動執行，只在本機計算（約需數秒）。</p>
+
+<div id="verdict" class="card verdict">⏳ 測試中…</div>
+
+<div class="card">
+  <div class="btns">
+    <button id="b-run" class="pri" type="button">重新測試</button>
+    <button id="b-copy" type="button">複製結果</button>
+  </div>
+  <p id="copy-msg"><small></small></p>
+</div>
+
+<div class="card">
+  <table><tbody id="checks"></tbody></table>
+</div>
+
+<div class="card"><dl id="env"></dl></div>
+<div class="card"><div id="log"></div></div>
+</main>
+<script src="vendor/noble-pq-mlkem768.js?v=1"></script>
+<script src="hw6-vectors.js?v=1"></script>
+<script src="hw6.js?v=1"></script>
+</body>
+</html>
