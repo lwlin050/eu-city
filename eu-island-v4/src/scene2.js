@@ -99,12 +99,14 @@ function S2river(g,id,D){const rv=RVP[id];if(!rv)return;const ok=(x,z,rr,pr)=>!S
  const route=P.filter(p=>Math.hypot(p[0],p[1])<5.6);if(route.length<8)return;(id==='b'?[0,.5]:[.2]).forEach((o,j)=>S2boat(g,id,route,o,j))}
 function S2boat(g,id,route,off,j){const B=new THREE.Group();g.add(B);(S2G.boats||(S2G.boats=[])).push({id,B});const hull=({p:0xf4f1e8,v:0xf4f1e8,b:0xf4f1e8,k:0xf4f1e8,c:0x8a5a35})[id];
  bx(B,.62,.07,.2,hull,0,.04,0);bx(B,.624,.025,.205,0x23405e,0,.015,0);const bw=cy(B,.115,.115,.07,3,hull,.31,.04,0);bw.rotation.y=Math.PI/2;bw.scale.set(1,1,.87);
- bx(B,.42,.08,.16,0xf7f4ec,-.04,.12,0);const wn=new THREE.Mesh(new THREE.BoxGeometry(.4,.035,.165),id==='b'?S2LAMP:GLS);wn.position.set(-.04,.125,0);B.add(wn);bx(B,.46,.015,.18,0x9a2f2a,-.04,.168,0);
- cy(B,.006,.006,.12,4,0x555555,-.24,.23,0);bx(B,.05,.03,.004,id==='p'||id==='c'?0xd0342c:id==='v'?0xd0242a:id==='b'?0x3f8a4a:0x2f5fa0,-.215,.27,0);
+ bx(B,.42,.045,.16,0xf7f4ec,-.04,.0975,0);const wn=new THREE.Mesh(new THREE.BoxGeometry(.4,.022,.165),id==='b'?S2LAMP:GLS);wn.position.set(-.04,.1,0);B.add(wn);bx(B,.46,.015,.18,0x9a2f2a,-.04,.1275,0);/* 橋底離水面最低 .065：船頂和旗桿都不超過 .06 */
+ cy(B,.006,.006,.06,4,0x555555,-.295,.105,0);bx(B,.05,.03,.004,id==='p'||id==='c'?0xd0342c:id==='v'?0xd0242a:id==='b'?0x3f8a4a:0x2f5fa0,-.323,.12,0);
  B.traverse(o=>{o.castShadow=false});B.scale.setScalar(.5/* 渡船縮小：從橋下穿過 */*1);
- const n=route.length,L=[0];for(let i=1;i<n;i++)L.push(L[i-1]+Math.hypot(route[i][0]-route[i-1][0],route[i][1]-route[i-1][1]));const T=L[n-1],sp=.22,per=2*(T/sp+3);let hd=null;
- S2A.push(t=>{let u=((t+off*per+j*7)%per)/per*2,dir=1;if(u>1){u=2-u;dir=-1}const tw=T/sp/(T/sp+3),f=Math.max(0,Math.min(1,(u-(1-tw)/2)/tw)),e=f*f*(3-2*f),s=e*T;let i=1;while(i<n-1&&L[i]<s)i++;const a=route[i-1],b=route[i],k=(s-L[i-1])/((L[i]-L[i-1])||1);
-  B.position.set(a[0]+(b[0]-a[0])*k,.33,a[1]+(b[1]-a[1])*k);const want=Math.atan2(-(b[1]-a[1])*dir,(b[0]-a[0])*dir);if(hd===null)hd=want;let dd=want-hd;while(dd>Math.PI)dd-=6.283;while(dd<-Math.PI)dd+=6.283;hd+=dd*.04;B.rotation.y=hd;B.position.y=.33+Math.sin(t*1.7+j)*.006})}
+ const n=route.length,L=[0];for(let i=1;i<n;i++)L.push(L[i-1]+Math.hypot(route[i][0]-route[i-1][0],route[i][1]-route[i-1][1]));const T=L[n-1],sp=.22,per=2*(T/sp+3);let hd=null,lt=0;
+ const at=B.userData.at=t=>{let u=((t+off*per+j*7)%per)/per*2,dir=1;if(u>1){u=2-u;dir=-1}const tw=T/sp/(T/sp+3),f=Math.max(0,Math.min(1,(u-(1-tw)/2)/tw)),e=f*f*(3-2*f),s=e*T;let i=1;while(i<n-1&&L[i]<s)i++;const a=route[i-1],b=route[i],k=(s-L[i-1])/((L[i]-L[i-1])||1);
+  return[a[0]+(b[0]-a[0])*k,.342+Math.sin(t*1.7+j)*.003,a[1]+(b[1]-a[1])*k,Math.atan2(-(b[1]-a[1])*dir,(b[0]-a[0])*dir)]};B.userData.per=per;
+ S2A.push(t=>{const q=at(t),want=q[3];B.position.set(q[0],q[1],q[2]);if(hd===null)hd=want;hd=S2turn(hd,want,t-lt);lt=t;B.rotation.y=hd})}
+/* 船頭慢慢轉向：照經過的時間算，畫面每秒幾張都一樣（原本每張轉 4%，畫面慢時船會斜著過橋） */function S2turn(h,w,dt){let d=w-h;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;return h+d*(1-Math.exp(-2.4*Math.max(0,Math.min(dt,1))))}
 
 // ---------- 各城電車塗裝 ----------
 const S2TR={p:{lo:0xc8312c,band:0xf1e6c8,top:0xc8312c,roof:0xe9e0cc},v:{lo:0xd0242a,band:0xf4efe2,top:0xd0242a,roof:0xf4efe2},b:{lo:0xf2c230,band:0xf7f1dc,top:0xf2c230,roof:0x9a9a96},k:{lo:0xc8322e,band:0xf1e6c8,top:0xf1e6c8,roof:0xc8322e}};
