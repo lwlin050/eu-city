@@ -133,7 +133,7 @@ const EUHQ=[];let EUhj=null,EUhf=0;
 function EUhq(){if(!EUhj){if(!EUHQ.length)return;EUHQ.forEach(j=>{j.L.getWorldPosition(EUV);j.d=EUV.distanceTo(cam.position)});EUHQ.sort((a,b)=>a.d-b.d);while(EUHQ.length&&EUHQ[EUHQ.length-1].d>9)EUHQ.pop().L.userData.hq=0;EUhj=EUHQ.shift();if(!EUhj)return;EUhj.s=0;return}
  if(++EUhf&1)return;const j=EUhj,L=j.L,m=L.userData.eu;try{
   if(L.userData.euHi){if(j.s++===0){j.g=L.userData.euHi();return}}
-  else{if(j.s===0){j.s++;j.g=new THREE.Group();m.build(j.g,true);return}if(j.s===1){j.s++;EU.bake(j.g);return}if(j.s===2){j.s++;if(EUPKS.test(m.id))EU.packK=.6;try{EUpost(j.g,m.id+'h',true)}finally{EU.packK=1}return}}
+  else{if(j.s===0){j.s++;j.g=new THREE.Group();m.build(j.g,true);return}if(j.s===1){j.s++;EU.bake(j.g);return}if(j.s===2){j.s++;if(EUPKS.test(m.id))EU.packK=.6;try{EUpost(j.g,m.id+'h',true)}finally{EU.packK=1}if(m.wp)EUwarp(j.g,m.wp);return}}
   if(!j.w){j.w=[];j.g.traverse(o=>{if(o.isMesh)j.w.push(o)})}if(j.w.length){S2warm(j.w.splice(0,2));return}
   L.levels.length=0;const lo=L.children[0];L.remove(lo);EUflood(lo,j.g);L.addLevel(j.g,0);L.addLevel(lo,4.5);L.userData.hi=1}catch(e){console.error('[細節版]',e);L.userData.hq=2}EUhj=null}
 /* 蓋好後閒著時：行人、車輛等「進城才出現」的先送；旅伴近看的樣子先做好 */

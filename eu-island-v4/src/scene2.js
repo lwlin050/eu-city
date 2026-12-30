@@ -94,6 +94,7 @@ function S2river(g,id,D){const rv=RVP[id];if(!rv)return;const ok=(x,z,rr,pr)=>!S
  [-1,1].forEach(sd=>{let prev=null;P.forEach((p,i)=>{const x=p[0]+N[i][0]*sd*.37,z=p[1]+N[i][1]*sd*.37;if(Math.hypot(x,z)<6.05&&ok(x,z,.37,.45)&&rvW(x,z)>.33){posts.push({x,y:.33+.05,z,sx:1,sy:1,sz:1,col:0x2c3a34});if(prev&&prev.i===i-1){const mx=(x+prev.x)/2,mz=(z+prev.z)/2,L=Math.hypot(x-prev.x,z-prev.z);[.085,.045].forEach(h=>rails.push({x:mx,y:.33+h,z:mz,sx:1,sy:1,sz:L,ry:Math.atan2(x-prev.x,z-prev.z),col:0x2c3a34}))}prev={x,z,i}}else prev=null});
   P.forEach((p,i)=>{if(i%20!==(sd>0?0:10))return;/* [Claude] 河岸燈也減半 */const x=p[0]+N[i][0]*sd*.48,z=p[1]+N[i][1]*sd*.48;if(Math.hypot(x,z)<5.95&&ok(x,z,.4,.55)&&rvW(x,z)>.42&&(typeof vehClear!=='function'||vehClear(id,x,z,.16)))lp.push({x,z})})});
  if(posts.length)inst(g,new THREE.BoxGeometry(.014,.1,.014),MW,posts);if(rails.length)inst(g,new THREE.BoxGeometry(.01,.01,1),MW,rails);MW.userData.snThin=1;/* 細桿不染雪：染白後在白地上只剩不到一格寬的淺灰線，轉鏡頭時一段段閃 */
+ if(id==='p')lp.forEach(l=>{if(Math.hypot(l.x-.822,l.z+2.037)<.02){l.fx=l.x;l.fz=l.z;l.x=1.361;l.z=-2.051}});/* 猶太博物館門前的一盞，沿河岸移 .54，不和建築重疊 */
  LAY[id].rlamps=lp;if(lp.length){inst(g,new THREE.CylinderGeometry(.0105,.016,.32,6),MW,lp.map(l=>({x:l.x,y:.33+.16,z:l.z,col:0x26352e})));const lm=new THREE.InstancedMesh(new THREE.BoxGeometry(.045,.06,.045),S2LAMP,lp.length),d=new THREE.Object3D();lp.forEach((l,i)=>{d.position.set(l.x,.33+.35,l.z);d.updateMatrix();lm.setMatrixAt(i,d.matrix)});g.add(lm);inst(g,new THREE.ConeGeometry(.042,.045,4),MW,lp.map(l=>({x:l.x,y:.33+.4025,z:l.z,ry:Math.PI/4,col:0x26352e})))}
  const route=P.filter(p=>Math.hypot(p[0],p[1])<5.6);if(route.length<8)return;(id==='b'?[0,.5]:[.2]).forEach((o,j)=>S2boat(g,id,route,o,j))}
 function S2boat(g,id,route,off,j){const B=new THREE.Group();g.add(B);(S2G.boats||(S2G.boats=[])).push({id,B});const hull=({p:0xf4f1e8,v:0xf4f1e8,b:0xf4f1e8,k:0xf4f1e8,c:0x8a5a35})[id];
@@ -657,7 +658,7 @@ function S2streetLamps(g,id,HS){const L=LAY[id];if(!L||!L.E)return;const po=(L.r
  const deg={};L.E.forEach(e=>{deg[e[0]]=(deg[e[0]]||0)+1;deg[e[1]]=(deg[e[1]]||0)+1});const NJ=Object.keys(deg).map(k=>L.pp[k]).filter(Boolean),D=window.S2LD||1.4,cand=[];
  PT=0;L.E.forEach(e=>{const A=L.pp[e[0]],B=L.pp[e[1]],len=Math.hypot(B[0]-A[0],B[1]-A[1]);if(len<.5)return;const ux=(B[0]-A[0])/len,uz=(B[1]-A[1])/len;
   for(let s=.15;s<=len-.15;s+=.1)for(const sd2 of [1,-1]){const x=A[0]+ux*s-uz*po*sd2,z=A[1]+uz*s+ux*po*sd2;if(NJ.some(n=>Math.hypot(n[0]-x,n[1]-z)<.55))continue;if(ok(x,z)){const fx=uz*sd2,fz=-ux*sd2;cand.push({x,z,fx,fz,gx:x+fx*.16,gz:z+fz*.16})}}});
- const fixed=(L.rlamps||[]).map(q=>({gx:q.x,gz:q.z})),md=cand.map(c=>{let m=9;for(const f of fixed)m=Math.min(m,Math.hypot(c.gx-f.gx,c.gz-f.gz));return m});
+ const fixed=(L.rlamps||[]).map(q=>({gx:q.fx||q.x,gz:q.fz||q.z})),md=cand.map(c=>{let m=9;for(const f of fixed)m=Math.min(m,Math.hypot(c.gx-f.gx,c.gz-f.gz));return m});
  if(cand.length){if(!fixed.length){let b=0,bd=9;cand.forEach((c,k)=>{const d=Math.hypot(c.x,c.z);if(d<bd){bd=d;b=k}});md.fill(9);md[b]=99}
   for(;;){let b=-1,bd=-1;for(let k=0;k<cand.length;k++)if(md[k]>bd){bd=md[k];b=k}if(b<0||bd<D)break;const c=cand[b];pts.push(c);for(let k=0;k<cand.length;k++)md[k]=Math.min(md[k],Math.hypot(cand[k].gx-c.gx,cand[k].gz-c.gz));md[b]=-1}}
  if(!pts.length)return;const H=.33;/* 比屋簷低、約旅伴一個半人高 */
