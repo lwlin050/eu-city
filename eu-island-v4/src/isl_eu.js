@@ -14,7 +14,7 @@ let hourV = null;
 
 ISL.toIsland = pts => pts.map(p => { const q = projLL(p.lat, p.lng); return { x: q.x, z: q.z, t: p.t, city: q.city }; });
 ISL.focus = area => {
-  if (!area) { if (typeof goCity === 'function') { fc = null; chips(); ttg.set(4, 0, -12); tds = 92; tph = .95; closeP(); } return; }
+  if (!area) { if (typeof goCity === 'function') { fc = null; chips(); EUhome(); closeP(); } return; }
   const c = cm[area]; if (!c) return; fc = area; chips(); if (typeof ambFor === 'function') ambFor(area);
   ttg.set(c.x, 0, c.z); tds = 12; tph = .8; if (ISL.onArrive) ISL.onArrive(area);
 };

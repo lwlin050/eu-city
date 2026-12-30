@@ -393,7 +393,10 @@ function bindDrawer() {
   const end = e => { if (!drag) return; drag = false; el.classList.remove('drag');
     if (moved < 6) { drawer(drawState === 'peek' ? 'half' : drawState === 'half' ? 'full' : 'peek'); return; }
     const h = el.getBoundingClientRect().height, opts = ['peek', 'half', 'full']; drawer(opts.reduce((b, k) => Math.abs(DRAW[k]() - h) < Math.abs(DRAW[b]() - h) ? k : b, 'half')); };
-  el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
+  el.addEventListener('pointerup', end); el.addEventListener('pointercancel', () => { if (drag && moved < 6) { drag = false; el.classList.remove('drag'); drawer(drawState); } else end(); });
+  // 把手往下拖和地圖是同一種手勢：只在把手上擋，按鈕照樣能點，面板內容照樣捲動
+  const hold = e => { if (innerWidth <= 820 && e.cancelable && e.target.closest('.grab,.dh') && !(e.type === 'touchstart' && e.target.closest('button'))) e.preventDefault(); };
+  el.addEventListener('touchstart', hold, { passive: false }); el.addEventListener('touchmove', hold, { passive: false });
   addEventListener('resize', () => !el.hidden && drawer(drawState));
 }
 // ---------- 底部分頁：地圖、行程、花費、更多 ----------
@@ -806,6 +809,8 @@ function boot() {
   // 在地圖上直接點城市（原本的 goCity）時，頂部的城市選單跟著換名字
   if (typeof chips === 'function') { const ch0 = chips; window.chips = function () { const r = ch0.apply(this, arguments); const id = typeof fc !== 'undefined' ? fc : null; if (id !== curArea && (!id || cm[id])) { curArea = id; const sp = $('#areaBtn span'); if (sp) sp.textContent = id ? cm[id].n : '全景'; } return r; }; }
   timePill(); setInterval(timePill, 30000);
+  if (ok3d && Math.min(innerWidth, innerHeight) <= 480) CT.forEach(c => { const n = c.l && c.l.firstChild; if (n && n.nodeType === 3 && n.data.length > 9 && n.data.includes('・')) { const [a, z] = n.data.split('・'); n.data = a + '・'; n.after(document.createElement('br'), z); } }); // 手機上太長的日文城名分兩行，五個城名才放得下
+  if (ok3d && !fc) { EUhome(1); ISL.onHeading(th); } // 按鈕都填好了才量位置；這時載入畫面還蓋著，不會先看到舊角度
   setInterval(() => { if (typeof NAT === 'undefined' || !NAT.kindOf) return; const f = typeof fc !== 'undefined' ? fc : ''; if ((f ? NAT.kindOf(f) : NAT.majority()) + f !== timePill.k) timePill(); }, 1000); // 換城市、換天氣時圖示跟著換
   setInterval(() => { const p = $('#layerP'); if (p && !p.hidden && (typeof fc !== 'undefined' ? fc || '' : '') !== (p.dataset.fc || '')) layers(true); }, 700); /* 圖層面板開著時換了城市（點城市、開活動卡），面板裡的城市天氣與穿著跟著換，不會停在上一個城市 */
   refresh();

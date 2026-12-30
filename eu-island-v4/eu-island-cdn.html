@@ -9447,7 +9447,7 @@ const cityRoutes=id=>opsH()+R.filter(r=>r.a===id||r.b===id).map(rcard).join('')+
 function listRoutes(){panel('<h2>🚆 城際火車</h2><div class="sub">RegioJet、ÖBB、ČD、MÁV、ZSSK</div>'+opsH()+R.map(rcard).join('')+'<small>時刻與價格請以各營運商官方網站為準。</small>')}
 function listCity(id){const c=cm[id],l=srt(P.map((p,i)=>[p,i]).filter(a=>a[0][0]===id&&(flt==='all'||a[0][1]===flt)));
  panel('<h2>'+c.n+' <small style="font-weight:400;font-size:14px;color:var(--mut)">'+CEN(c)+'</small></h2><div class="sub">'+c.cc+'</div><div class="d">'+c.d+'</div>'+sortBar()+(l.length?l.map(itm).join(''):'<p class="d">這個分類目前沒有項目。</p>')+(flt==='w'?'<div class="gc">'+WCG[id]+'</div>':'')+(flt==='x'?'<div class="ih" style="margin-top:14px">🚆 城際火車（RegioJet、ÖBB 等）</div>'+cityRoutes(id):''));listMode=true}
-function goCity(id){fc=id;chips();ambFor(id);if(id){const c=cm[id],q=id==='v'&&innerWidth<innerHeight?[1.4,1.3]:[0,0];/* 手機看維也納：中心移到歌劇院和聖史蒂芬中間 */ttg.set(c.x+q[0],0,c.z+q[1]);tds=10.5;tph=.8;listCity(id)}else{ttg.set(4,0,-12);tds=92;tph=.95;closeP()}}
+function goCity(id){fc=id;chips();ambFor(id);if(id){const c=cm[id],q=id==='v'&&innerWidth<innerHeight?[1.4,1.3]:[0,0];/* 手機看維也納：中心移到歌劇院和聖史蒂芬中間 */ttg.set(c.x+q[0],0,c.z+q[1]);tds=10.5;tph=.8;listCity(id)}else{EUhome();closeP()}}
 let sel=-1;
 function goEvent(id){const E=EVT[id];fc=id;chips();ttg.set(E.x,0,E.z);tds=12;tph=.85;ambFor(id+':ev');panel('<h2>'+E.ico+' '+E.n+'</h2><div class="sub">'+cm[id].cc+' '+cm[id].n+' 近郊</div><div class="d">'+E.d+'</div>'+wxNote(id)+kv([['背景音樂',E.m],['說明','示意的活動場景，不是真實的節目時間表']])+'<button class="ckb" onclick="goCity(\''+id+'\')">回到'+cm[id].n+'</button>')}
 function ratingLine(i){if(P[i][1]==='w'||P[i][1]==='x')return'';const r=rt(i),n=P[i][2];return '<div class="d"><span class="star">'+(r?'★ '+r.toFixed(1):'尚無評分')+'</span> Google 評分（'+(RTO[n]?'你校正的':RTV[n]?'已核對 '+RTV[n]:'約略估計，未核對')+'）<br><input id="rtin" type="number" step="0.1" min="1" max="5" placeholder="校正" style="width:70px"> <button class="gh tpb" onclick="rtSet('+i+')">儲存</button></div>'}
@@ -11127,6 +11127,29 @@ R.forEach((r,ri)=>{const A=cm[r.a],B=cm[r.b],bow=r.a==='p'&&r.b==='b'?-24:4,dx=B
 
 // camera control
 let th=.35,ph=.95,ds=92,tg=new THREE.Vector3(4,0,-12),tth=th,tph=ph,tds=ds,ttg=tg.clone();
+/* 全景的鏡頭：開場、「全景」、homeView 共用。電腦和平板橫式用原本的角度；手機把島轉個方向，依視窗大小、按鈕位置和城名寬度算目標點和距離，讓五座城市都入鏡 */
+const HOME={k:'',p:null,at:null};
+function EUhomePose(){const W=innerWidth,H=innerHeight;if(W>=H&&H>=560)return HOME.p={x:4,z:-12,th:.35,ph:.95,ds:92};/* 手機橫放很矮，布達佩斯會被下方選單壓到，也用算的 */
+ const UI=EUUI(),key=[W,H,CT.map(c=>c.l.offsetWidth+'/'+c.l.offsetHeight),UI.map(b=>[b.x0|0,b.y0|0,b.x1|0,b.y1|0])].join();if(HOME.k===key)return HOME.p;
+ let T=8,B=H-8;const side=[];UI.forEach(b=>{if(b.y1<H*.16)T=Math.max(T,b.y1+4);else if(b.y0>H*.6)B=Math.min(B,b.y0-4);else side.push(b)});
+ const f=H/2/Math.tan(cam.fov*Math.PI/360),R=7.1,N=14,cl=(v,a,b)=>Math.max(a,Math.min(b,v)),q=cl((H/W-1.33)/.83,0,1),th0=W<H?.83+.11*q:.45,ph0=W<H?.7+.12*q:.85;
+ const SZ=CT.map(c=>[c.l.offsetWidth,c.l.offsetHeight]);
+ const view=(x,z,h,p,d)=>{const sp=Math.sin(p),ex=x+d*sp*Math.sin(h),ey=d*Math.cos(p),ez=z+d*sp*Math.cos(h);let a=x-ex,b=1-ey,c=z-ez;const l=Math.hypot(a,b,c);a/=l;b/=l;c/=l;const g=Math.hypot(a,c),rx=-c/g,rz=a/g,ux=-rz*b,uy=rz*a-rx*c,uz=rx*b;
+  return(X,Y,Z)=>{const m=X-ex,n=Y-ey,o=Z-ez,w=m*a+n*b+o*c;return[W/2+f*(m*rx+o*rz)/w,H/2-f*(m*ux+n*uy+o*uz)/w]}};
+ const hit=(a,b)=>Math.max(0,Math.min(a.x1,b.x1)-Math.max(a.x0,b.x0))*Math.max(0,Math.min(a.y1,b.y1)-Math.max(a.y0,b.y0));
+ /* 每座城市：圓盤邊緣的點和城名的框 */const shape=(x,z,h,p,d)=>{const v=view(x,z,h,p,d),S=CT.map((c,k)=>{const D=[];for(let i=0;i<N;i++){const a=i/N*Math.PI*2;D.push(v(c.x+R*Math.cos(a),.2,c.z+R*Math.sin(a)))}const m=v(c.x,isl[k].position.y+3.2,c.z),w=SZ[k][0]/2+5,t=SZ[k][1],s=cl(cl(m[0],w+4,W-w-4)-m[0],-w*.45,w*.45);/* 名字太長會出界時往畫面裡挪一點，最多挪不到四分之一個名字 */return{D,s,L:{x0:m[0]+s-w,x1:m[0]+s+w,y0:m[1]-t-4,y1:m[1]+4}}});
+  /* 手機橫放：城名疊到時左右各讓一點 */if(W>=H)for(let n=0;n<2;n++)S.forEach((a,i)=>S.forEach((b,j)=>{if(j<=i||!hit(a.L,b.L))return;const l=a.L.x0+a.L.x1<b.L.x0+b.L.x1?a:b,r=l===a?b:a,g=(l.L.x1-r.L.x0)/2+.5;[[l,-g],[r,g]].forEach(([o,q])=>{const m=(o.L.x1-o.L.x0)*.34,e=cl(o.s+q,-m,m)-o.s;o.s+=e;o.L.x0+=e;o.L.x1+=e})}));return S};
+ const box=S=>{let a=1e9,b=-1e9,c=1e9,d=-1e9;S.forEach(o=>{o.D.forEach(p=>{a=Math.min(a,p[0]);b=Math.max(b,p[0]);c=Math.min(c,p[1]);d=Math.max(d,p[1])});a=Math.min(a,o.L.x0);b=Math.max(b,o.L.x1);c=Math.min(c,o.L.y0);d=Math.max(d,o.L.y1)});return[a,b,c,d]};
+ const mv=(q,sx,sy,h,p,d)=>{const k=d/f,kv=k/Math.cos(p);q[0]=cl(q[0]+Math.cos(h)*sx*k+Math.sin(h)*sy*kv,-48,55);q[1]=cl(q[1]-Math.sin(h)*sx*k+Math.cos(h)*sy*kv,-45,35)},AW=W-16,AH=B-T;
+ let best=null;for(const e of[0,-.05,.05,-.1,.1,.15,.2])for(const g of[0,-.05,.05,-.1,.1]){const h=th0+e,p=ph0+g;for(let d=66;d<=100;d++){const rank=d+60*Math.abs(e)+60*Math.abs(g);if(best&&!best.bad&&rank>=best.rank)break;
+  const c=[8,0];let b;for(let i=0;i<3;i++){b=box(shape(c[0],c[1],h,p,d));mv(c,(b[0]+b[1])/2-W/2,(b[2]+b[3])/2-(T+B)/2,h,p,d)}const fx=(AW-b[1]+b[0])/2,fy=(AH-b[3]+b[2])/2;if((fx<0||fy<0)&&d<100)continue;let ok=false;
+  /* 剩下的空間拿來避開右側按鈕：往左、往下、往上各試幾格 */for(const ox of[0,-.5,-.95]){for(const oy of[0,.5,.95,-.5]){const t=c.slice();mv(t,-ox*Math.max(0,fx),-oy*Math.max(0,fy),h,p,d);const S=shape(t[0],t[1],h,p,d);b=box(S);let bad=Math.max(0,7-b[0])+Math.max(0,b[1]-W+7)+Math.max(0,T-1-b[2])+Math.max(0,b[3]-B-1);
+   S.forEach((o,i)=>{side.forEach(u=>{bad+=hit(o.L,u)/20;o.D.forEach(q=>{if(q[0]>u.x0-4&&q[0]<u.x1+4&&q[1]>u.y0-4&&q[1]<u.y1+4)bad+=4})});for(let j=i+1;j<S.length;j++)bad+=hit(o.L,S[j].L)/20});if(bad<.5)bad=0;
+   if(!best||(bad?best.bad>bad:best.bad||rank<best.rank))best={x:t[0],z:t[1],th:h,ph:p,ds:d,rank,bad,s:S.map(o=>o.s)};if(!bad){ok=true;break}}if(ok)break}if(ok)break}}
+ HOME.k=key;return HOME.p=best}
+function EUhome(now){const p=EUhomePose(),t=Math.PI*2;ttg.set(p.x,0,p.z);tds=p.ds;tph=p.ph;tth=p.th+Math.round((th-p.th)/t)*t;HOME.at=[ttg.x,ttg.z,tds,tth,tph];if(now){tg.copy(ttg);th=tth;ph=tph;ds=tds}}
+/* 停在全景、還沒動過鏡頭時，視窗改大小（轉向、彈出視窗拉高）就重算；正在打字時不動 */
+function EUhomeSize(){const p=HOME.at;if(!fc&&!bird&&p&&p[0]===ttg.x&&p[1]===ttg.z&&p[2]===tds&&p[3]===tth&&p[4]===tph&&!/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement||{}).tagName||''))EUhome()}
 // 手勢（比照東京島）：單指（滑鼠左鍵）拖曳＝移動地圖，地面跟著手指走；雙指＝捏合縮放＋轉動旋轉，並跟著兩指平移；
 // 兩指一起上下滑＝調整俯角；滾輪以游標所在處為中心縮放；右鍵或 Ctrl／Alt＋拖曳＝旋轉、俯角。放手後有短暫慣性滑行。
 // 手勢期間鏡頭直接跟手（目前值與目標值一起改），不經過平滑追趕；點城市、點景點的飛行仍用原本的平滑。
@@ -11143,7 +11166,7 @@ const mid=()=>{const a=[...pt.values()];return[(a[0][0]+a[1][0])/2,(a[0][1]+a[1]
 const dist=()=>{const a=[...pt.values()];return Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1])||1};
 const angP=()=>{const a=[...pt.values()];return Math.atan2(a[1][1]-a[0][1],a[1][0]-a[0][0])};
 cv.style.touchAction='none';
-cv.addEventListener('pointerdown',e=>{subm();try{cv.setPointerCapture(e.pointerId)}catch(_){}pt.set(e.pointerId,[e.clientX,e.clientY]);mv=0;sx=e.clientX;sy=e.clientY;onLbl=fromLbl;holdCam();lastT=e.timeStamp;two=null;if(pt.size===2){pd=dist();two={d:dist(),a:angP(),m:mid()}}});
+cv.addEventListener('pointerdown',e=>{if(e.isPrimary&&e.pointerType==='touch')pt.clear();/* 第一隻手指按下時不會有別的手指：清掉沒收到放開的舊紀錄 */subm();try{cv.setPointerCapture(e.pointerId)}catch(_){}pt.set(e.pointerId,[e.clientX,e.clientY]);mv=0;sx=e.clientX;sy=e.clientY;onLbl=fromLbl;holdCam();lastT=e.timeStamp;two=null;if(pt.size===2){pd=dist();two={d:dist(),a:angP(),m:mid()}}});
 cv.addEventListener('pointermove',e=>{if(!pt.has(e.pointerId))return;const o=pt.get(e.pointerId),dx=e.clientX-o[0],dy=e.clientY-o[1];
  if(pt.size===1){mv+=Math.abs(dx)+Math.abs(dy);
   if(e.buttons===2||e.ctrlKey||e.altKey){th-=dx*.006;tth=th;ph=tph=Math.max(.35,Math.min(1.4,ph-dy*.005))}
@@ -11159,11 +11182,16 @@ let two2=0;function twoStep(){two2=0;if(pt.size!==2){two=null;return}const d=dis
 const up=e=>{if(!pt.has(e.pointerId))return;pt.delete(e.pointerId);if(pt.size<2)two=null;
  if(pt.size===0){if(e.timeStamp-lastT>180||mv<6)VEL.x=VEL.z=0;if(Math.abs(VEL.x)+Math.abs(VEL.z)>.5){ttg.x+=VEL.x*.2;ttg.z+=VEL.z*.2;clampT(ttg)}// 放手時還在滑：順勢再滑一小段（由原本的平滑追趕減速停下）
   if(e.type==='pointerup'&&mv<8&&!onLbl){if($('#index').classList.contains('open')){toggleIndex(false);return}pick(e.clientX,e.clientY)}}};
-cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+cv.addEventListener('pointerup',up);
+// 手勢被系統拿走（pointercancel）：停在原地，不滑行，也不當成點選；下一次單指可以馬上拖
+cv.addEventListener('pointercancel',e=>{if(!pt.has(e.pointerId))return;pt.delete(e.pointerId);two=null;mv=99;VEL.x=VEL.z=0;ttg.copy(tg);tth=th;tph=ph;tds=ds});
+// iPhone 從下方彈出的網頁視窗會把單指往下拖當成「收起視窗」：地圖上的觸控一律由網頁處理。擋掉 touchstart 後瀏覽器不會自己收鍵盤，所以手動讓輸入框失焦
+cv.addEventListener('touchstart',e=>{const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))a.blur();if(e.cancelable)e.preventDefault()},{passive:false});
+cv.addEventListener('touchmove',e=>{if(e.cancelable)e.preventDefault()},{passive:false});
 cv.addEventListener('contextmenu',e=>e.preventDefault());
 cv.addEventListener('wheel',e=>{e.preventDefault();holdCam();zoomAt(e.clientX,e.clientY,Math.exp(e.deltaY*.0012))},{passive:false});
 // 在標籤上開始的手勢也交給地圖：按住標籤拖曳＝移動、雙指＝縮放旋轉；只有「點一下」才算點標籤
-{const L=document.getElementById('labels');if(L){['pointerdown','pointermove','pointerup','pointercancel'].forEach(t=>L.addEventListener(t,e=>{if(e.target!==L&&!e.target.closest('input,textarea,select')){fromLbl=true;cv.dispatchEvent(new PointerEvent(t,e));fromLbl=false}}));
+{const L=document.getElementById('labels');if(L){L.addEventListener('touchmove',e=>{if(e.cancelable&&!e.target.closest('input,textarea,select'))e.preventDefault()},{passive:false});/* 只擋 touchmove：touchstart 也擋的話 click 不會來，標籤就點不開 */['pointerdown','pointermove','pointerup','pointercancel'].forEach(t=>L.addEventListener(t,e=>{if(e.target!==L&&!e.target.closest('input,textarea,select')){fromLbl=true;cv.dispatchEvent(new PointerEvent(t,e));fromLbl=false}}));
  L.addEventListener('click',e=>{if(mv>=8){e.stopPropagation();e.preventDefault()}},true);L.addEventListener('wheel',e=>{e.preventDefault();cv.dispatchEvent(new WheelEvent('wheel',e))},{passive:false})}
  const onMap=e=>e.target===cv||(e.target.closest&&e.target.closest('#labels'));document.addEventListener('gesturestart',e=>{if(onMap(e))e.preventDefault()});document.addEventListener('gesturechange',e=>{if(onMap(e))e.preventDefault()})}// 只在地圖上攔 iOS 整頁縮放
 const rc=new THREE.Raycaster(),v2=new THREE.Vector2();
@@ -11175,7 +11203,7 @@ function pick(x,y){v2.set(x/innerWidth*2-1,-(y/innerHeight)*2+1);rc.setFromCamer
  const h=rc.intersectObjects(hits.filter(o=>o.parent&&o.visible!==false&&(!o.userData.i&&o.userData.i!==0||o.parent.visible)))[0];
  if(h){const u=h.object.userData;if(u.ev)goEvent(u.ev);else if(u.ch!==undefined)charInfo(u.ch);else if(u.r)showRoute(u.r);else showPoi(u.i)}else if(cid&&cid!==fc)goCity(cid)}
 function size(){rd.setSize(innerWidth,innerHeight,false);S2resize();cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}
-addEventListener('resize',size);size();
+addEventListener('resize',size);size();addEventListener('resize',EUhomeSize);
 const V=new THREE.Vector3();
 /* 效能：每個標籤改完樣式又讀 innerWidth，會逼瀏覽器每格重新排版四百多次；改成每格只讀一次視窗大小，數值沒變就不寫，已經淡出完的標籤不再計算 */
 let LBW=innerWidth,LBH=innerHeight,LBT=0;
@@ -11188,7 +11216,7 @@ function loop(t){if(!loop.sim)requestAnimationFrame(loop);LBW=innerWidth;LBH=inn
  
  pins.forEach(o=>{o.hd.position.y=(o.p.brc?.35:.9)+(o.i===sel?Math.abs(Math.sin(t*4))*.25:0);o.hd.scale.setScalar(o.i===sel?1.5:1)});
  clouds.forEach(c=>{if(c.position.y>-1)return;c.position.x+=.012;if(c.position.x>140)c.position.x=-120});sway.forEach((o,i)=>o.rotation.z=Math.sin(t*1.3+i)*.05);signs.forEach(s=>{s.rotation.y=th;if(s.parent){for(let q=s;q;q=q.parent)if(!q.visible)return;s.getWorldPosition(SGV);const f=Math.max(.32,Math.min(1,SGV.distanceTo(cam.position)/13));s.scale.setScalar(f*(s.userData.ks||1))}});/* 近看時看板縮小（最小 0.32 倍），不蓋住建築 *//* 看全島時行人、小車不畫：他們的走動改成每 4 張算一次（時間照樣走滿），近看照舊每張算 */if(ds>=34&&!loop.sim){const k=loop.k=(loop.k|0)+1&3;let a=loop.da||0;for(const f of live){if(f.w===undefined)f.w=/stepW\(/.test(f.toString())?1:0;if(!f.w){const l=LT;f(t);if(LT!==l)a+=DT}else if(!k){const d=DT;DT=Math.min(.1,a);f(t);DT=d}}loop.da=k?a:0}else live.forEach(f=>f(t));movers.forEach(m=>m.tr.position.copy(m.cu.getPoint((t*.07+m.o)%1)));
- CT.forEach((c,k)=>label(c.l,isl[k],!fc||fc===c.id));
+ {const s=!fc&&HOME.at&&HOME.p&&HOME.p.s,k=s?Math.max(0,1-Math.hypot(tg.x-HOME.at[0],tg.z-HOME.at[1])/8-Math.abs(ds-HOME.at[2])/14-Math.abs(th-HOME.at[3])*2):0;CT.forEach((c,i)=>{label(c.l,isl[i],!fc||fc===c.id);const m=k?Math.round(s[i]*k):0;if(c.dx!==m)c.l.style.marginLeft=(c.dx=m)?m+'px':''})}
  CH.forEach(o=>{label(o.lb,o.Z.g,o.Z.g.visible&&!(o.sayOn||o.tip>0));/* 說話時名牌先收起，對話泡泡不壓在名牌上 */label(o.bd,o.bb,o.Z.g.visible&&(o.sayOn||o.tip>0))});MAPL.forEach(o=>label(o.l,o.o,o.ov?(!fc&&ds>30):(o.ev?(!fc||fc===o.city):(fc===o.city&&ds<30))));const nv=pins.filter(o=>o.g.visible&&fc===o.p[0]).length;pins.forEach(o=>label(o.l,o.hd,o.g.visible&&fc===o.p[0]&&ds<26&&(o.i===sel||nv<=12)));EUdeclutter();EUnear();EUkUpd();
  if(loop.sim)return;if(loop.pre){sc.updateMatrixWorld(true);cam.updateMatrixWorld();sc.traverse(o=>{if(o.isLOD)o.update(cam)});return}/* 島還沒蓋完（舊模型還沒換掉）時不先畫一次：省下白畫的一張圖，第一張畫面更早出現 */
  S2render(rd,sc,cam);if(typeof EUhq==='function'){S2keepP();EUhq();if(S2W.q.length&&!EUhj&&S2idle())S2wtick()}}
@@ -12260,7 +12288,7 @@ let hourV = null;
 
 ISL.toIsland = pts => pts.map(p => { const q = projLL(p.lat, p.lng); return { x: q.x, z: q.z, t: p.t, city: q.city }; });
 ISL.focus = area => {
-  if (!area) { if (typeof goCity === 'function') { fc = null; chips(); ttg.set(4, 0, -12); tds = 92; tph = .95; closeP(); } return; }
+  if (!area) { if (typeof goCity === 'function') { fc = null; chips(); EUhome(); closeP(); } return; }
   const c = cm[area]; if (!c) return; fc = area; chips(); if (typeof ambFor === 'function') ambFor(area);
   ttg.set(c.x, 0, c.z); tds = 12; tph = .8; if (ISL.onArrive) ISL.onArrive(area);
 };
@@ -12813,7 +12841,10 @@ function bindDrawer() {
   const end = e => { if (!drag) return; drag = false; el.classList.remove('drag');
     if (moved < 6) { drawer(drawState === 'peek' ? 'half' : drawState === 'half' ? 'full' : 'peek'); return; }
     const h = el.getBoundingClientRect().height, opts = ['peek', 'half', 'full']; drawer(opts.reduce((b, k) => Math.abs(DRAW[k]() - h) < Math.abs(DRAW[b]() - h) ? k : b, 'half')); };
-  el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
+  el.addEventListener('pointerup', end); el.addEventListener('pointercancel', () => { if (drag && moved < 6) { drag = false; el.classList.remove('drag'); drawer(drawState); } else end(); });
+  // 把手往下拖和地圖是同一種手勢：只在把手上擋，按鈕照樣能點，面板內容照樣捲動
+  const hold = e => { if (innerWidth <= 820 && e.cancelable && e.target.closest('.grab,.dh') && !(e.type === 'touchstart' && e.target.closest('button'))) e.preventDefault(); };
+  el.addEventListener('touchstart', hold, { passive: false }); el.addEventListener('touchmove', hold, { passive: false });
   addEventListener('resize', () => !el.hidden && drawer(drawState));
 }
 // ---------- 底部分頁：地圖、行程、花費、更多 ----------
@@ -13226,6 +13257,8 @@ function boot() {
   // 在地圖上直接點城市（原本的 goCity）時，頂部的城市選單跟著換名字
   if (typeof chips === 'function') { const ch0 = chips; window.chips = function () { const r = ch0.apply(this, arguments); const id = typeof fc !== 'undefined' ? fc : null; if (id !== curArea && (!id || cm[id])) { curArea = id; const sp = $('#areaBtn span'); if (sp) sp.textContent = id ? cm[id].n : '全景'; } return r; }; }
   timePill(); setInterval(timePill, 30000);
+  if (ok3d && Math.min(innerWidth, innerHeight) <= 480) CT.forEach(c => { const n = c.l && c.l.firstChild; if (n && n.nodeType === 3 && n.data.length > 9 && n.data.includes('・')) { const [a, z] = n.data.split('・'); n.data = a + '・'; n.after(document.createElement('br'), z); } }); // 手機上太長的日文城名分兩行，五個城名才放得下
+  if (ok3d && !fc) { EUhome(1); ISL.onHeading(th); } // 按鈕都填好了才量位置；這時載入畫面還蓋著，不會先看到舊角度
   setInterval(() => { if (typeof NAT === 'undefined' || !NAT.kindOf) return; const f = typeof fc !== 'undefined' ? fc : ''; if ((f ? NAT.kindOf(f) : NAT.majority()) + f !== timePill.k) timePill(); }, 1000); // 換城市、換天氣時圖示跟著換
   setInterval(() => { const p = $('#layerP'); if (p && !p.hidden && (typeof fc !== 'undefined' ? fc || '' : '') !== (p.dataset.fc || '')) layers(true); }, 700); /* 圖層面板開著時換了城市（點城市、開活動卡），面板裡的城市天氣與穿著跟著換，不會停在上一個城市 */
   refresh();
